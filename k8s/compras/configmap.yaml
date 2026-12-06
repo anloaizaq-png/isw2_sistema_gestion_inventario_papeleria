@@ -1,0 +1,20 @@
+# Componente: compras | Responsable: Angie | Plantilla común: k8s/README.md
+# Variables NO sensibles del servicio (RNF14: configuración externa, sin cambiar el código)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: compras-config
+  namespace: cotton-cloud-paper
+  labels:
+    app: compras-service
+    componente: compras
+    sistema: cotton-cloud-paper
+data:
+  PORT: "8080"
+  DB_HOST: "db-compras"
+  DB_PORT: "3306"
+  DB_NAME: "compras"
+  DB_USER: "compras_user"
+  PRODUCTOS_URL: "http://productos-service:8080"
+  INVENTARIO_URL: "http://inventario-service:8080"
+  ALERTAS_URL: "http://analitica-service:8080"
