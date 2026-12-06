@@ -1,0 +1,7 @@
+# Namespace del proyecto: agrupa todos los recursos del sistema
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cotton-cloud-paper
+  labels:
+    sistema: cotton-cloud-paper
