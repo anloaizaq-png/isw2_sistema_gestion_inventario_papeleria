@@ -6,7 +6,7 @@ Proveedores, órdenes de compra, recepciones de mercancía y devoluciones a prov
 Python 3.11, FastAPI, SQLAlchemy 2.x, PyMySQL, httpx, MySQL 8 (base de datos propia `compras`).
 
 ## Endpoints (`/api/compras/...`)
-- Proveedores: `POST | GET /proveedores`, `GET | PUT | DELETE /proveedores/{id}` (`DELETE` es una baja lógica)
+- Proveedores: `POST | GET /proveedores` (`GET` paginado con `page` y `limit`; respuesta `{page, limit, total, data}`), `GET | PUT | DELETE /proveedores/{id}` (`DELETE` es una baja lógica)
 - Productos del proveedor: `POST | GET /proveedores/{id}/productos`
 - Órdenes de compra: `POST | GET /ordenes-compra`, `GET /ordenes-compra/sugeridas`, `GET /ordenes-compra/{id}`,
   `PUT /ordenes-compra/{id}/recibir`, `PUT /ordenes-compra/{id}/cancelar`
