@@ -75,14 +75,23 @@ def preparar_datos(environment, **kwargs):
                 f"{COMPRAS_HOST}/api/compras/proveedores",
                 {"nombre": f"PERF Proveedor {i}", "nit": f"80000000{i}-1"},
             )
-        provs = requests.get(
-            f"{COMPRAS_HOST}/api/compras/proveedores", params={"nombre": "PERF", "estado": "activo"}, timeout=10
-        ).json()
+        provs = _elementos(
+            requests.get(
+                f"{COMPRAS_HOST}/api/compras/proveedores",
+                params={"nombre": "PERF", "estado": "activo", "limit": 100},
+                timeout=10,
+            ).json()
+        )
         DATOS["proveedores"] = [p["id"] for p in provs]
         print(f"[datos de prueba] productos={len(DATOS['productos'])} proveedores={len(DATOS['proveedores'])}")
     except Exception as exc:  # noqa: BLE001
         print(f"[ADVERTENCIA] No se pudieron preparar los datos de prueba: {exc}")
 
+def _elementos(cuerpo):
+    """Devuelve la lista de elementos de un listado.
+    Acepta la respuesta paginada {page, limit, total, data} y la lista simple de la versión anterior,
+    para poder comparar el antes y el después de la paginación con el mismo script."""
+    return cuerpo["data"] if isinstance(cuerpo, dict) else cuerpo
 
 def _verificar(response, codigos_ok, validar=None):
     """Marca la respuesta como correcta solo si el código HTTP y el contenido son los esperados."""
@@ -323,7 +332,7 @@ class ComprasUser(HttpUser):
         filtro = random.choice([{}, {"estado": "activo"}, {"nombre": "PERF"}])
 
         def validar(r):
-            for p in r.json():
+            for p in _elementos(r.json()):
                 if filtro.get("estado") and p["estado"] != filtro["estado"]:
                     return f"Estado inesperado: {p['estado']}"
                 if filtro.get("nombre") and filtro["nombre"].lower() not in p["nombre"].lower():

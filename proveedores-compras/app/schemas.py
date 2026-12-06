@@ -42,6 +42,13 @@ class ProveedorOut(BaseModel):
     fecha_registro: datetime
 
 
+class ProveedorPagina(BaseModel):
+    page: int
+    limit: int
+    total: int
+    data: list[ProveedorOut]
+
+
 # ---------- Proveedor-Producto ----------
 class AsociarProducto(BaseModel):
     producto_id: int = Field(gt=0)
