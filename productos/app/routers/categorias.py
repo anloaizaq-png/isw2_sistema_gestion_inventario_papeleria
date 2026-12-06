@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Categoria
-from app.schemas import CategoriaCreate, CategoriaOut, CategoriaUpdate
+from app.schemas import CategoriaCreate, CategoriaOut, CategoriaPagina, CategoriaUpdate
 
 router = APIRouter(prefix="/api/productos/categorias", tags=["Categorías"])
 
@@ -40,9 +40,18 @@ def _validar_nombre_unico(db: Session, nombre: str, padre_id: int | None, exclui
         raise HTTPException(409, "Ya existe una categoría con ese nombre en el mismo nivel")
 
 
-@router.get("", response_model=list[CategoriaOut])
-def listar_categorias(db: Session = Depends(get_db)):
-    return db.scalars(select(Categoria).order_by(Categoria.id)).all()
+@router.get("", response_model=CategoriaPagina)
+def listar_categorias(
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Listado paginado, con el mismo formato de GET /api/productos."""
+    total = db.scalar(select(func.count()).select_from(Categoria))
+    categorias = db.scalars(
+        select(Categoria).order_by(Categoria.id).offset((page - 1) * limit).limit(limit)
+    ).all()
+    return {"page": page, "limit": limit, "total": total, "data": categorias}
 
 
 @router.post("", response_model=CategoriaOut, status_code=201)
