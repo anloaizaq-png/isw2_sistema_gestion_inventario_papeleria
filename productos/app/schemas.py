@@ -39,6 +39,13 @@ class CategoriaOut(BaseModel):
     categoria_padre_id: int | None
 
 
+class CategoriaPagina(BaseModel):
+    page: int
+    limit: int
+    total: int
+    data: list[CategoriaOut]
+
+
 # ---------- Productos ----------
 class ProductoCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)

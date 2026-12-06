@@ -44,7 +44,9 @@ def preparar_datos(environment, **kwargs):
         # Categoría
         r = _post(f"{PRODUCTOS_HOST}/api/productos/categorias", {"nombre": "PERF-Categoria"})
         if r.status_code != 201:
-            lista = requests.get(f"{PRODUCTOS_HOST}/api/productos/categorias", timeout=10).json()
+            lista = _elementos(
+                requests.get(f"{PRODUCTOS_HOST}/api/productos/categorias", params={"limit": 100}, timeout=10).json()
+            )
             DATOS["categoria"] = next(c["id"] for c in lista if c["nombre"] == "PERF-Categoria")
         else:
             DATOS["categoria"] = r.json()["id"]
@@ -261,8 +263,8 @@ class ProductosUser(HttpUser):
         """PC-07: GET /api/productos/categorias."""
 
         def validar(r):
-            if not isinstance(r.json(), list):
-                return "La respuesta no es una lista"
+            if not isinstance(_elementos(r.json()), list):
+                return "La respuesta no trae la lista de categorías"
 
         with self.client.get(
             "/api/productos/categorias", name="[PC-07] GET /api/productos/categorias", catch_response=True
