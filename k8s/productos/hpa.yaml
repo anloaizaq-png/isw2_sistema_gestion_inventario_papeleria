@@ -1,0 +1,26 @@
+# Componente: productos | Responsable: Angie
+# Escalado automático de Productos (RNF05): entre 2 y 5 réplicas según el uso de CPU.
+# Requiere el complemento metrics-server de Minikube: minikube addons enable metrics-server
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: productos-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: productos-service
+    componente: productos
+    sistema: cotton-cloud-paper
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: productos-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60   # porcentaje del cpu solicitado (requests: 100m)
