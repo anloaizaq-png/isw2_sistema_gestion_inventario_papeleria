@@ -7,14 +7,14 @@ const { requirePermission } = require('../middlewares/rbac');
 
 /**
  * Tabla de enrutamiento hacia los 5 microservicios destino
- * Define prefijo de ruta, URL destino, permiso RBAC requerido y métodos públicos permitidos.
+ * Define prefijo de ruta, URL destino, módulo de permisos RBAC y métodos públicos permitidos.
  */
 const PROXY_ROUTES = [
   {
     prefix: '/api/productos',
     serviceKey: 'productos',
     serviceName: 'productos-service',
-    requiredPermission: 'productos:*',
+    permissionModule: 'productos',
     // Permite consulta pública de catálogo (GET) si no se provee token
     publicMethods: ['GET']
   },
@@ -22,31 +22,45 @@ const PROXY_ROUTES = [
     prefix: '/api/inventario',
     serviceKey: 'inventario',
     serviceName: 'inventario-service',
-    requiredPermission: 'inventario:*',
+    permissionModule: 'inventario',
     publicMethods: []
   },
   {
     prefix: '/api/ventas',
     serviceKey: 'ventas',
     serviceName: 'ventas-service',
-    requiredPermission: 'ventas:*',
+    permissionModule: 'ventas',
     publicMethods: []
   },
   {
     prefix: '/api/compras',
     serviceKey: 'compras',
     serviceName: 'compras-service',
-    requiredPermission: 'compras:*',
+    permissionModule: 'compras',
     publicMethods: []
   },
   {
     prefix: '/api/alertas',
     serviceKey: 'analitica',
     serviceName: 'analitica-service',
-    requiredPermission: 'alertas:*',
+    permissionModule: 'alertas',
     publicMethods: []
   }
 ];
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Permiso requerido según la operación: `<modulo>:leer` para lecturas,
+ * `<modulo>:escribir` para cualquier método que modifique datos.
+ * @param {object} route
+ * @param {string} method
+ * @returns {string}
+ */
+function requiredPermissionFor(route, method) {
+  const accion = READ_METHODS.has(method) ? 'leer' : 'escribir';
+  return `${route.permissionModule}:${accion}`;
+}
 
 /**
  * Busca si la ruta coincide con alguno de los microservicios destino
@@ -88,8 +102,8 @@ async function handleProxyRoutes(req, res, pathname) {
     }
 
     // Validar permiso RBAC correspondiente al módulo
-    if (route.requiredPermission) {
-      const hasPerm = requirePermission(req, res, route.requiredPermission);
+    if (route.permissionModule) {
+      const hasPerm = requirePermission(req, res, requiredPermissionFor(route, req.method));
       if (!hasPerm) {
         return true; // Error 403 ya fue enviado por requirePermission
       }
@@ -105,5 +119,6 @@ async function handleProxyRoutes(req, res, pathname) {
 module.exports = {
   PROXY_ROUTES,
   matchProxyRoute,
+  requiredPermissionFor,
   handleProxyRoutes
 };

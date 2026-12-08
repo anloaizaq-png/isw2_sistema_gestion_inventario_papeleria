@@ -28,7 +28,7 @@ async function runAuthTests() {
   // 2. Access Token JWT (Claims exactos requeridos: sub, email, roles, permissions, sid, iss, aud)
   const mockUser = { id: 42, correo: 'usuario@cottoncloud.com', nombre: 'Usuario Prueba' };
   const mockRoles = ['VENDEDOR'];
-  const mockPermissions = ['ventas:*', 'productos:*'];
+  const mockPermissions = ['ventas:leer', 'ventas:escribir', 'productos:leer'];
   const mockSessionId = '11111111-2222-3333-4444-555555555555';
 
   const token = generateAccessToken(mockUser, mockRoles, mockPermissions, mockSessionId);

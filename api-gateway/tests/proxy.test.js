@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('assert');
-const { matchProxyRoute, PROXY_ROUTES } = require('../src/routes/proxyRoutes');
+const { matchProxyRoute, requiredPermissionFor, PROXY_ROUTES } = require('../src/routes/proxyRoutes');
 const { hasPermission } = require('../src/middlewares/rbac');
 
 function runProxyTests() {
@@ -9,16 +9,16 @@ function runProxyTests() {
 
   // 1. Verificación de Service Discovery y mapeo de rutas hacia los 5 microservicios
   const expectedServices = [
-    { path: '/api/productos', key: 'productos', name: 'productos-service', perm: 'productos:*' },
-    { path: '/api/productos/123/precios', key: 'productos', name: 'productos-service', perm: 'productos:*' },
-    { path: '/api/inventario', key: 'inventario', name: 'inventario-service', perm: 'inventario:*' },
-    { path: '/api/inventario/movimientos', key: 'inventario', name: 'inventario-service', perm: 'inventario:*' },
-    { path: '/api/ventas', key: 'ventas', name: 'ventas-service', perm: 'ventas:*' },
-    { path: '/api/ventas/pedidos', key: 'ventas', name: 'ventas-service', perm: 'ventas:*' },
-    { path: '/api/compras', key: 'compras', name: 'compras-service', perm: 'compras:*' },
-    { path: '/api/compras/ordenes', key: 'compras', name: 'compras-service', perm: 'compras:*' },
-    { path: '/api/alertas', key: 'analitica', name: 'analitica-service', perm: 'alertas:*' },
-    { path: '/api/alertas/stock-minimo', key: 'analitica', name: 'analitica-service', perm: 'alertas:*' }
+    { path: '/api/productos', key: 'productos', name: 'productos-service', mod: 'productos' },
+    { path: '/api/productos/123/precios', key: 'productos', name: 'productos-service', mod: 'productos' },
+    { path: '/api/inventario', key: 'inventario', name: 'inventario-service', mod: 'inventario' },
+    { path: '/api/inventario/movimientos', key: 'inventario', name: 'inventario-service', mod: 'inventario' },
+    { path: '/api/ventas', key: 'ventas', name: 'ventas-service', mod: 'ventas' },
+    { path: '/api/ventas/pedidos', key: 'ventas', name: 'ventas-service', mod: 'ventas' },
+    { path: '/api/compras', key: 'compras', name: 'compras-service', mod: 'compras' },
+    { path: '/api/compras/ordenes', key: 'compras', name: 'compras-service', mod: 'compras' },
+    { path: '/api/alertas', key: 'analitica', name: 'analitica-service', mod: 'alertas' },
+    { path: '/api/alertas/stock-minimo', key: 'analitica', name: 'analitica-service', mod: 'alertas' }
   ];
 
   for (const item of expectedServices) {
@@ -26,7 +26,9 @@ function runProxyTests() {
     assert.ok(matched, `La ruta '${item.path}' debe coincidir con un microservicio proxy`);
     assert.strictEqual(matched.serviceKey, item.key, `serviceKey para '${item.path}' debe ser '${item.key}'`);
     assert.strictEqual(matched.serviceName, item.name, `serviceName para '${item.path}' debe ser '${item.name}'`);
-    assert.strictEqual(matched.requiredPermission, item.perm, `Permiso para '${item.path}' debe ser '${item.perm}'`);
+    assert.strictEqual(requiredPermissionFor(matched, 'GET'), `${item.mod}:leer`, `GET '${item.path}' debe exigir '${item.mod}:leer'`);
+    assert.strictEqual(requiredPermissionFor(matched, 'POST'), `${item.mod}:escribir`, `POST '${item.path}' debe exigir '${item.mod}:escribir'`);
+    assert.strictEqual(requiredPermissionFor(matched, 'DELETE'), `${item.mod}:escribir`);
   }
   console.log('✔ Mapeo y coincidencia de rutas para los 5 microservicios aprobado.');
 

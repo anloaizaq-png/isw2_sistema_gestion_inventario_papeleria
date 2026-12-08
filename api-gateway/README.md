@@ -21,15 +21,13 @@ api-gateway/
 ├── package.json              # Configuración y dependencias de Node.js
 ├── README.md                 # Documentación del microservicio
 ├── sql/
-│   ├── 01_schema.sql         # Esquema DDL con las 8 tablas de la BD identidad
-│   └── 02_seed.sql           # Seed inicial SQL idempotente (roles, permisos, admin)
+│   └── 01_schema.sql         # Esquema DDL de las 8 tablas de la BD identidad (fuente única)
 ├── src/
 │   ├── config/
 │   │   └── index.js          # Configuración y lectura de variables de entorno
 │   ├── db/
 │   │   ├── connection.js     # Pool de conexiones MySQL y reintentos de arranque
-│   │   ├── initDb.js         # Ejecutor de migración y seed inicial
-│   │   ├── schema.sql        # Esquema DDL de referencia para initDb
+│   │   ├── initDb.js         # Aplica sql/01_schema.sql y ejecuta el seed al arrancar
 │   │   └── seed.js           # Lógica idempotente de inserción de roles, permisos y admin
 │   ├── middlewares/
 │   │   ├── auth.js           # Validación Bearer JWT, sesión activa y usuario activo
@@ -60,23 +58,48 @@ api-gateway/
 
 ---
 
+## 1. Base de Datos `identidad`
+
+Base MySQL 8 exclusiva del Gateway, sin llaves foráneas hacia otros dominios. Las 8 tablas del modelo ER (Entrega 2, Figura 2) están en [sql/01_schema.sql](sql/01_schema.sql): `usuario`, `rol`, `permiso`, `rol_permiso`, `usuario_rol`, `sesion`, `recuperacion_contrasena` y `evento_autenticacion`.
+
+**Inicialización (idempotente):**
+- En Docker Compose, MySQL ejecuta `sql/01_schema.sql` al crear el volumen.
+- Al arrancar, `gateway-service` vuelve a aplicar el esquema (`CREATE TABLE IF NOT EXISTS`) y ejecuta [src/db/seed.js](src/db/seed.js). Así también funciona en Kubernetes, donde no se monta `initdb.d`.
+- Manualmente: `npm run db:init`.
+
+**Usuario administrador inicial:** se crea con `ADMIN_NAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (por defecto `admin@cottoncloud.com` / `Admin1234*`). Solo se aplica al crearse; si el administrador ya existe, su contraseña no se sobrescribe.
+
+**Permisos:** `usuarios:administrar` y, por cada módulo, `<modulo>:leer` (GET/HEAD/OPTIONS) y `<modulo>:escribir` (POST/PUT/PATCH/DELETE).
+
+| Rol | productos | inventario | ventas | compras | alertas | usuarios:administrar |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ADMIN` | L/E | L/E | L/E | L/E | L/E | ✔ |
+| `OPERADOR_INVENTARIO` | L/E | L/E | – | – | L | – |
+| `VENDEDOR` | L | L | L/E | – | – | – |
+| `COMPRADOR` | L | L | – | L/E | – | – |
+| `ANALISTA` | L | L | L | L | L/E | – |
+
+El seed elimina los permisos comodín antiguos (`<modulo>:*`) de bases ya inicializadas. El middleware RBAC sigue aceptando comodines si un administrador los asigna.
+
+---
+
 ## 3. Reverse Proxy Nativo y Enrutamiento
 
 El Gateway redirige las peticiones entrantes hacia los microservicios correspondientes conservando el método HTTP, query params, cabeceras y cuerpo mediante streams nativos de `http.request`:
 
-| Ruta Externa | Microservicio Destino | Variable de Entorno | Permiso Requerido | Acceso Público |
+| Ruta Externa | Microservicio Destino | Variable de Entorno | Permiso Requerido (GET / escritura) | Acceso Público |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/productos/*` | `productos-service:8080` | `PRODUCTOS_URL` | `productos:*` | Sí (`GET` catálogo) |
-| `/api/inventario/*` | `inventario-service:8080` | `INVENTARIO_URL` | `inventario:*` | No (Protegido) |
-| `/api/ventas/*` | `ventas-service:8080` | `VENTAS_URL` | `ventas:*` | No (Protegido) |
-| `/api/compras/*` | `compras-service:8080` | `COMPRAS_URL` | `compras:*` | No (Protegido) |
-| `/api/alertas/*` | `analitica-service:8080` | `ANALITICA_URL` | `alertas:*` | No (Protegido) |
+| `/api/productos/*` | `productos-service:8080` | `PRODUCTOS_URL` | `productos:leer` / `productos:escribir` | Sí (`GET` catálogo) |
+| `/api/inventario/*` | `inventario-service:8080` | `INVENTARIO_URL` | `inventario:leer` / `inventario:escribir` | No (Protegido) |
+| `/api/ventas/*` | `ventas-service:8080` | `VENTAS_URL` | `ventas:leer` / `ventas:escribir` | No (Protegido) |
+| `/api/compras/*` | `compras-service:8080` | `COMPRAS_URL` | `compras:leer` / `compras:escribir` | No (Protegido) |
+| `/api/alertas/*` | `analitica-service:8080` | `ANALITICA_URL` | `alertas:leer` / `alertas:escribir` | No (Protegido) |
 
 ### Propagación de Identidad y Auditoría
 En todas las peticiones reenviadas, el Gateway inyecta las siguientes cabeceras internas para auditoría de los microservicios:
 - `X-User-Id`: ID numérico del usuario autenticado.
 - `X-User-Roles`: Lista de roles separados por coma (ej. `ADMIN`, `VENDEDOR`).
-- `X-User-Permissions`: Lista de permisos separados por coma (ej. `productos:*,inventario:*`).
+- `X-User-Permissions`: Lista de permisos separados por coma (ej. `productos:leer,ventas:leer,ventas:escribir`).
 - `X-Request-Id`: Identificador único UUID de rastreo de la petición.
 
 ### Resiliencia y Manejo de Errores
