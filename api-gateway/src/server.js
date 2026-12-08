@@ -10,6 +10,10 @@ const { dispatch } = require('./router');
  * Punto de entrada del microservicio Gateway y Servicio de Identidad
  */
 async function startServer() {
+  if (config.jwt.isDefaultSecret && config.env === 'production') {
+    console.warn('[GATEWAY] ADVERTENCIA: JWT_SECRET usa el valor por defecto. Defina un secreto propio para producción.');
+  }
+
   const server = http.createServer((req, res) => {
     dispatch(req, res).catch(err => {
       console.error('[GATEWAY] Error no capturado en la petición:', err);

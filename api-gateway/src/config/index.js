@@ -1,5 +1,7 @@
 'use strict';
 
+const DEFAULT_JWT_SECRET = 'cotton_cloud_super_secret_jwt_key_2024';
+
 // Configuración centralizada del microservicio Gateway y Base de Datos Identidad
 module.exports = {
   env: process.env.NODE_ENV || 'development',
@@ -18,12 +20,16 @@ module.exports = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'cotton_cloud_super_secret_jwt_key_2024',
+    secret: process.env.JWT_SECRET || DEFAULT_JWT_SECRET,
+    isDefaultSecret: !process.env.JWT_SECRET || process.env.JWT_SECRET === DEFAULT_JWT_SECRET,
     accessTtl: process.env.JWT_EXPIRES_IN || '15m',
     refreshTtl: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
     issuer: process.env.JWT_ISSUER || 'cotton-cloud-gateway',
     audience: process.env.JWT_AUDIENCE || 'cotton-cloud-services'
   },
+
+  // Vigencia del token de recuperación de contraseña
+  passwordResetTtl: process.env.PASSWORD_RESET_EXPIRES_IN || '1h',
 
   adminSeed: {
     name: process.env.ADMIN_NAME || 'Administrador Inicial',

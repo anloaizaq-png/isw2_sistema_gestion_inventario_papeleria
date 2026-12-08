@@ -83,6 +83,37 @@ El seed elimina los permisos comodín antiguos (`<modulo>:*`) de bases ya inicia
 
 ---
 
+## 2. Autenticación, Usuarios y Roles
+
+Módulo interno del Gateway: estas rutas no se reenvían a otro servicio.
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Público | `{correo, password}` → access token JWT (15 min) + refresh token (7 días). Crea una `sesion` y registra el evento. |
+| `POST` | `/api/auth/refresh` | Refresh token | `{refreshToken}` → nuevo par de tokens. Rotación obligatoria: el token anterior deja de ser válido. |
+| `POST` | `/api/auth/logout` | Sesión | Revoca la sesión actual; su access y refresh token dejan de aceptarse. |
+| `GET` | `/api/auth/me` | Sesión | Usuario, roles y permisos vigentes. |
+| `POST` | `/api/auth/password/forgot` | Público (limitado) | `{correo}` → genera token de recuperación (1 h) guardado como hash. Respuesta idéntica exista o no el correo. |
+| `POST` | `/api/auth/password/reset` | Token de recuperación | `{token, nuevaPassword}` → cambia la contraseña, marca el token como usado y revoca todas las sesiones. |
+| `POST` | `/api/auth/password/change` | Sesión | `{passwordActual, nuevaPassword}` → cambia la contraseña y revoca las demás sesiones. |
+| `GET` | `/api/usuarios` | `usuarios:administrar` | Listado paginado (`?page`, `?limit`, `?search`, `?activo=true\|false`). |
+| `POST` | `/api/usuarios` | `usuarios:administrar` | `{nombre, correo, password, activo?, roles?}`. Correo repetido → `409`. |
+| `GET` | `/api/usuarios/{id}` | `usuarios:administrar` | Detalle con roles y permisos. |
+| `PATCH` | `/api/usuarios/{id}` | `usuarios:administrar` | Actualización parcial de `nombre`, `correo`, `password`, `activo` y `roles`. |
+| `GET` | `/api/roles` | `usuarios:administrar` | Roles con sus permisos. |
+
+Rutas adicionales con el mismo permiso: `GET /api/permisos`, `GET /api/roles/{id}` y `PUT /api/roles/{id}/permisos`.
+
+**Seguridad:**
+- Contraseñas con bcrypt (mínimo 8 caracteres, al menos una letra y un número, máximo 72 bytes). Refresh tokens y tokens de recuperación se guardan solo como hash SHA-256.
+- Cada petición autenticada valida la firma HS256, la expiración, `iss` y `aud` del JWT, y además que la sesión no esté revocada ni vencida y que el usuario siga activo. Roles y permisos se leen de la base en cada petición: un cambio de roles o una desactivación se aplica de inmediato.
+- Login: 5 intentos fallidos por cuenta bloquean esa cuenta 15 min (`429` + `Retry-After`). El mensaje es el mismo si el correo no existe o la contraseña es incorrecta, y el estado "inactiva" solo se informa con la contraseña correcta.
+- Recuperación: máximo 3 solicitudes por correo y 10 por IP cada 15 min. Pedir un token nuevo invalida los anteriores. Fuera de `NODE_ENV=production` la respuesta incluye `debugToken` porque no hay servicio de correo.
+- Desactivar a un usuario o cambiarle la contraseña desde `PATCH` revoca sus sesiones. Un administrador no puede desactivarse ni quitarse `usuarios:administrar` a sí mismo, y el rol `ADMIN` no puede perder ese permiso.
+- Todas las respuestas de error son JSON `{status, error, message, timestamp}`. Los errores internos responden `500` sin exponer detalles.
+
+---
+
 ## 3. Reverse Proxy Nativo y Enrutamiento
 
 El Gateway redirige las peticiones entrantes hacia los microservicios correspondientes conservando el método HTTP, query params, cabeceras y cuerpo mediante streams nativos de `http.request`:

@@ -16,8 +16,9 @@ function parseJsonBody(req, maxBytes = 1024 * 1024) {
     req.on('data', chunk => {
       bytesReceived += chunk.length;
       if (bytesReceived > maxBytes) {
-        const err = new Error('PayloadTooLarge: El cuerpo de la petición excede el límite permitido');
+        const err = new Error('El cuerpo de la petición excede el límite permitido');
         err.statusCode = 413;
+        err.code = 'PayloadTooLarge';
         reject(err);
         req.destroy();
         return;
@@ -31,10 +32,17 @@ function parseJsonBody(req, maxBytes = 1024 * 1024) {
       }
       try {
         const parsed = JSON.parse(body);
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          const typeErr = new Error('El cuerpo debe ser un objeto JSON');
+          typeErr.statusCode = 400;
+          typeErr.code = 'InvalidJSON';
+          return reject(typeErr);
+        }
         resolve(parsed);
       } catch (err) {
-        const parseErr = new Error('InvalidJSON: El formato del cuerpo debe ser un JSON válido');
+        const parseErr = new Error('El formato del cuerpo debe ser un JSON válido');
         parseErr.statusCode = 400;
+        parseErr.code = 'InvalidJSON';
         reject(parseErr);
       }
     });
@@ -83,6 +91,38 @@ function sendError(res, statusCode, error, message, details = null, headers = {}
 }
 
 /**
+ * Crea un error HTTP controlado que las rutas traducen a una respuesta JSON
+ * @param {number} statusCode
+ * @param {string} code
+ * @param {string} message
+ * @param {object} extra Propiedades adicionales (ej. retryAfter)
+ * @returns {Error}
+ */
+function httpError(statusCode, code, message, extra = {}) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.code = code;
+  Object.assign(err, extra);
+  return err;
+}
+
+/**
+ * Traduce un error lanzado por un servicio a una respuesta JSON.
+ * Los errores no controlados (sin statusCode) se registran y se responden como 500
+ * sin exponer detalles internos (SQL, rutas, etc.).
+ * @param {import('http').ServerResponse} res
+ * @param {Error} err
+ */
+function sendServiceError(res, err) {
+  if (!err.statusCode) {
+    console.error('[GATEWAY] Error interno no controlado:', err);
+    return sendError(res, 500, 'InternalServerError', 'Ocurrió un error interno al procesar la solicitud');
+  }
+  const headers = err.retryAfter ? { 'Retry-After': String(err.retryAfter) } : {};
+  return sendError(res, err.statusCode, err.code || 'Error', err.message, null, headers);
+}
+
+/**
  * Obtiene la dirección IP del cliente
  * @param {import('http').IncomingMessage} req
  * @returns {string}
@@ -117,6 +157,8 @@ module.exports = {
   parseJsonBody,
   sendJson,
   sendError,
+  httpError,
+  sendServiceError,
   getClientIp,
   getRequestId,
   hashToken
