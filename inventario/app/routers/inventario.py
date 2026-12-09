@@ -123,7 +123,7 @@ def listar_movimientos(
 
 
 @router.post("/movimientos", response_model=schemas.MovimientoResponse, status_code=status.HTTP_201_CREATED)
-async def registrar_movimiento(
+def registrar_movimiento(
     payload: schemas.MovimientoCreate,
     x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
     db: Session = Depends(get_db),
@@ -145,7 +145,7 @@ async def registrar_movimiento(
         return movimiento_existente
 
     # 2. Validación de producto en servicio Productos
-    await verificar_producto_activo(payload.producto_id)
+    verificar_producto_activo(payload.producto_id)
 
     # 3. Validación de bodega
     bodega = db.query(models.Bodega).filter(models.Bodega.id == payload.bodega_id).first()
