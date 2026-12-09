@@ -5,7 +5,37 @@ const { handleAuthRoutes } = require('./routes/authRoutes');
 const { handleUserRoutes } = require('./routes/userRoutes');
 const { handleRoleRoutes } = require('./routes/roleRoutes');
 const { handleProxyRoutes } = require('./routes/proxyRoutes');
-const { sendJson, sendError, getRequestId } = require('./utils/http');
+const { sendJson, sendError, getRequestId, getClientIp } = require('./utils/http');
+
+/**
+ * Registra una línea JSON por petición cuando termina la respuesta (o el cliente la aborta).
+ * No incluye query string, cuerpo ni cabeceras para no registrar tokens ni datos personales.
+ */
+function attachAccessLog(req, res, pathname) {
+  const start = process.hrtime.bigint();
+  let logged = false;
+
+  const log = (aborted) => {
+    if (logged) return;
+    logged = true;
+    const entry = {
+      ts: new Date().toISOString(),
+      type: 'access',
+      requestId: getRequestId(req),
+      method: req.method,
+      path: pathname,
+      status: aborted && !res.writableFinished ? 499 : res.statusCode,
+      durationMs: Number((Number(process.hrtime.bigint() - start) / 1e6).toFixed(1)),
+      ip: getClientIp(req),
+      userId: req.user ? req.user.id : null,
+      upstream: (res.locals && res.locals.upstream) || null
+    };
+    console.log(JSON.stringify(entry));
+  };
+
+  res.on('finish', () => log(false));
+  res.on('close', () => log(true));
+}
 
 /**
  * Enrutador principal del API Gateway y Servicio de Identidad
@@ -13,26 +43,34 @@ const { sendJson, sendError, getRequestId } = require('./utils/http');
 async function dispatch(req, res) {
   const requestId = getRequestId(req);
 
-  // Inyectar cabeceras comunes y de seguridad
-  res.setHeader('X-Powered-By', 'Cotton-Cloud-Gateway');
+  let pathname;
+  try {
+    pathname = new URL(req.url, 'http://gateway.local').pathname;
+  } catch {
+    pathname = req.url;
+  }
+  attachAccessLog(req, res, pathname);
+
   res.setHeader('X-Request-Id', requestId);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Request-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
 
-  // Soporte de peticiones CORS pre-flight
+  // Peticiones CORS pre-flight
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
     return;
   }
 
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = parsedUrl.pathname;
-  const searchParams = parsedUrl.searchParams;
+  const searchParams = new URL(req.url, 'http://gateway.local').searchParams;
 
-  // Endpoint de salud (Health Check)
-  if (pathname === '/health' && req.method === 'GET') {
+  if (pathname === '/health') {
+    if (req.method !== 'GET') {
+      return sendError(res, 405, 'MethodNotAllowed', `Método ${req.method} no permitido en /health`);
+    }
     return sendJson(res, 200, {
       status: 'UP',
       service: 'gateway-service',
@@ -41,29 +79,26 @@ async function dispatch(req, res) {
     });
   }
 
-  // 1. Enrutamiento hacia módulo interno de Autenticación (/api/auth/*)
+  // Módulo interno de Autenticación
   if (pathname.startsWith('/api/auth/')) {
     return handleAuthRoutes(req, res, pathname);
   }
 
-  // 2. Enrutamiento hacia módulo interno de Usuarios (/api/usuarios)
+  // Módulo interno de Usuarios
   if (pathname === '/api/usuarios' || pathname.startsWith('/api/usuarios/')) {
     return handleUserRoutes(req, res, pathname, searchParams);
   }
 
-  // 3. Enrutamiento hacia Roles y Permisos (/api/roles, /api/permisos)
+  // Módulo interno de Roles y Permisos
   if (pathname === '/api/roles' || pathname.startsWith('/api/roles/') || pathname === '/api/permisos') {
     return handleRoleRoutes(req, res, pathname);
   }
 
-  // 4. Enrutamiento hacia Microservicios Destino (Reverse Proxy con Streams y RBAC)
-  // Cubre /api/productos, /api/inventario, /api/ventas, /api/compras, /api/alertas
-  const proxied = await handleProxyRoutes(req, res, pathname);
-  if (proxied) {
+  // Proxy inverso hacia productos, inventario, ventas, compras y alertas
+  if (await handleProxyRoutes(req, res, pathname)) {
     return;
   }
 
-  // Ruta no encontrada en ninguna de las definiciones
   sendError(res, 404, 'NotFound', `Ruta ${req.method} ${pathname} no encontrada en el Gateway`);
 }
 

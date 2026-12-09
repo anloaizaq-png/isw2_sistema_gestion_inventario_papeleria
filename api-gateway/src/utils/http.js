@@ -123,25 +123,34 @@ function sendServiceError(res, err) {
 }
 
 /**
- * Obtiene la dirección IP del cliente
+ * Obtiene la dirección IP del cliente.
+ * `X-Forwarded-For` solo se considera si TRUST_PROXY=true (Gateway detrás de un balanceador
+ * de confianza); de lo contrario el cliente podría falsificarla para evadir límites por IP.
  * @param {import('http').IncomingMessage} req
  * @returns {string}
  */
 function getClientIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
+  if (process.env.TRUST_PROXY === 'true') {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (forwarded) {
+      return String(forwarded).split(',')[0].trim();
+    }
   }
-  return req.socket.remoteAddress || '127.0.0.1';
+  return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
 /**
- * Obtiene o genera un Request ID para rastreo de auditoría
+ * Identificador de rastreo de la petición. Lo genera siempre el Gateway (nunca se toma
+ * del cliente) y se calcula una sola vez, de modo que el mismo valor aparece en la
+ * respuesta, en los logs, en la auditoría y en la cabecera enviada al servicio destino.
  * @param {import('http').IncomingMessage} req
  * @returns {string}
  */
 function getRequestId(req) {
-  return req.headers['x-request-id'] || crypto.randomUUID();
+  if (!req.requestId) {
+    req.requestId = crypto.randomUUID();
+  }
+  return req.requestId;
 }
 
 /**

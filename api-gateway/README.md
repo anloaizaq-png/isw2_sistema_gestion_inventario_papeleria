@@ -116,25 +116,50 @@ Rutas adicionales con el mismo permiso: `GET /api/permisos`, `GET /api/roles/{id
 
 ## 3. Reverse Proxy Nativo y Enrutamiento
 
-El Gateway redirige las peticiones entrantes hacia los microservicios correspondientes conservando el método HTTP, query params, cabeceras y cuerpo mediante streams nativos de `http.request`:
+El Gateway identifica el destino por el prefijo de la ruta y reenvía la petición con streams nativos de `http.request`, conservando método, ruta, query string y cuerpo. Devuelve al cliente el código, las cabeceras y el cuerpo que responde el servicio.
 
-| Ruta Externa | Microservicio Destino | Variable de Entorno | Permiso Requerido (GET / escritura) | Acceso Público |
+Ejemplo: `GET /api/productos/25?x=1` → `GET http://productos-service:8080/api/productos/25?x=1`
+
+| Ruta externa | Servicio destino | Variable de entorno | Permiso: `GET`/`HEAD` | Permiso: `POST`/`PUT`/`PATCH`/`DELETE` |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/productos/*` | `productos-service:8080` | `PRODUCTOS_URL` | `productos:leer` / `productos:escribir` | Sí (`GET` catálogo) |
-| `/api/inventario/*` | `inventario-service:8080` | `INVENTARIO_URL` | `inventario:leer` / `inventario:escribir` | No (Protegido) |
-| `/api/ventas/*` | `ventas-service:8080` | `VENTAS_URL` | `ventas:leer` / `ventas:escribir` | No (Protegido) |
-| `/api/compras/*` | `compras-service:8080` | `COMPRAS_URL` | `compras:leer` / `compras:escribir` | No (Protegido) |
-| `/api/alertas/*` | `analitica-service:8080` | `ANALITICA_URL` | `alertas:leer` / `alertas:escribir` | No (Protegido) |
+| `/api/productos/...` | `productos-service:8080` | `PRODUCTOS_URL` | `productos:leer` | `productos:escribir` |
+| `/api/inventario/...` | `inventario-service:8080` | `INVENTARIO_URL` | `inventario:leer` | `inventario:escribir` |
+| `/api/ventas/...` | `ventas-service:8080` | `VENTAS_URL` | `ventas:leer` | `ventas:escribir` |
+| `/api/compras/...` | `compras-service:8080` | `COMPRAS_URL` | `compras:leer` | `compras:escribir` |
+| `/api/alertas/...` | `analitica-service:8080` | `ANALITICA_URL` | `alertas:leer` | `alertas:escribir` |
 
-### Propagación de Identidad y Auditoría
-En todas las peticiones reenviadas, el Gateway inyecta las siguientes cabeceras internas para auditoría de los microservicios:
-- `X-User-Id`: ID numérico del usuario autenticado.
-- `X-User-Roles`: Lista de roles separados por coma (ej. `ADMIN`, `VENDEDOR`).
-- `X-User-Permissions`: Lista de permisos separados por coma (ej. `productos:leer,ventas:leer,ventas:escribir`).
-- `X-Request-Id`: Identificador único UUID de rastreo de la petición.
+Todas las rutas exigen sesión: sin JWT válido o con la sesión revocada → `401`; sin el permiso de la operación → `403`. Ninguna se reenvía antes de esas validaciones.
 
-### Resiliencia y Manejo de Errores
-- **503 Service Unavailable:** Si el microservicio de destino se encuentra caído o detenido (`ECONNREFUSED`, `ENOTFOUND`).
-- **504 Gateway Timeout:** Si el microservicio de destino supera el tiempo límite de respuesta (`PROXY_TIMEOUT_MS`).
-- **502 Bad Gateway:** Si ocurre una interrupción de conexión o respuesta truncada.
-- Las fallas en un microservicio destino no afectan al Gateway ni a los otros servicios activos.
+### Propagación de identidad
+El Gateway elimina de la petición entrante toda cabecera `X-User-*`, `X-Request-Id` y `X-Forwarded-*`, además de `Authorization`, `Cookie` y las cabeceras hop-by-hop. Luego inyecta los valores confiables tomados de la sesión:
+
+- `X-User-Id`: ID del usuario autenticado.
+- `X-User-Email`: correo del usuario.
+- `X-User-Roles`: roles separados por coma (ej. `VENDEDOR`).
+- `X-User-Permissions`: permisos separados por coma (ej. `productos:leer,ventas:escribir,ventas:leer`).
+- `X-Request-Id`: UUID que genera el Gateway. Es el mismo que aparece en la respuesta al cliente, en el log de acceso y en `evento_autenticacion`.
+
+Los servicios internos deben confiar en estas cabeceras y no en el JWT, que no se les reenvía.
+
+### Logs de acceso
+Cada petición produce una línea JSON en la salida estándar al terminar la respuesta:
+
+```json
+{"ts":"…","type":"access","requestId":"…","method":"GET","path":"/api/ventas","status":503,"durationMs":8.3,"ip":"10.0.0.7","userId":1,"upstream":"ventas-service"}
+```
+
+No se registran query string, cuerpo ni cabeceras, para no guardar tokens ni datos personales. `status` 499 indica que el cliente cerró la conexión antes de recibir la respuesta. La IP es la del socket; `X-Forwarded-For` solo se usa con `TRUST_PROXY=true`.
+
+### Errores
+Todas las respuestas de error del Gateway son JSON con la forma `{status: "error", error, message, timestamp, details?}`.
+
+| Código | Cuándo |
+| :--- | :--- |
+| `401` | Sin token, token inválido o expirado, sesión revocada o usuario inactivo. |
+| `403` | El usuario no tiene el permiso requerido. |
+| `404` / `405` | Ruta inexistente o método no permitido. |
+| `502 BadGateway` | El servicio cortó la conexión o devolvió una respuesta inválida. |
+| `503 ServiceUnavailable` | El servicio no acepta conexiones o su nombre no resuelve (`ECONNREFUSED`, `ENOTFOUND`, `EHOSTUNREACH`…). |
+| `504 GatewayTimeout` | El servicio no respondió dentro de `PROXY_TIMEOUT_MS` (10 s por defecto). |
+
+La caída de un servicio no afecta al Gateway ni al resto de rutas.

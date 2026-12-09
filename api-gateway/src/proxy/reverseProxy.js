@@ -3,132 +3,173 @@
 const http = require('http');
 const https = require('https');
 const config = require('../config');
-const { sendError, getRequestId } = require('../utils/http');
+const { sendError, getRequestId, getClientIp } = require('../utils/http');
+
+// Cabeceras hop-by-hop (RFC 7230 §6.1): aplican a una sola conexión y no se reenvían
+const HOP_BY_HOP = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade'
+]);
+
+// Errores de red que indican que el servicio destino no está disponible
+const UNAVAILABLE_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN']);
 
 /**
- * Reenvía la petición entrante hacia el microservicio de destino usando streams nativos de Node.js.
- * Conserva método HTTP, query params, cabeceras y cuerpo (body stream).
- * Inyecta cabeceras internas de identidad y auditoría (X-User-*, X-Request-Id).
- * Gestiona de forma controlada caídas del servicio (503) o timeouts (504/502).
+ * Elimina cabeceras hop-by-hop, incluidas las listadas en `Connection`
+ * @param {Record<string, string|string[]>} headers
+ * @returns {Record<string, string|string[]>}
+ */
+function stripHopByHop(headers) {
+  const result = { ...headers };
+  const connection = headers['connection'];
+  if (connection) {
+    for (const name of String(connection).split(',')) {
+      delete result[name.trim().toLowerCase()];
+    }
+  }
+  for (const name of HOP_BY_HOP) {
+    delete result[name];
+  }
+  return result;
+}
+
+/**
+ * Construye las cabeceras que recibe el microservicio destino.
  *
- * @param {import('http').IncomingMessage} req Petición entrante del cliente
- * @param {import('http').ServerResponse} res Respuesta hacia el cliente
- * @param {string} targetBaseUrl URL base del microservicio de destino (ej. http://productos-service:8080)
- * @param {string} serviceName Nombre identificador del servicio (para logs y errores)
+ * - Descarta cualquier cabecera `X-User-*` o `X-Request-Id` enviada por el cliente:
+ *   solo el Gateway puede establecerlas.
+ * - Descarta `Authorization`: el JWT termina en el Gateway y la identidad viaja en
+ *   las cabeceras confiables.
+ * - Inyecta X-User-Id, X-User-Email, X-User-Roles, X-User-Permissions y X-Request-Id.
+ *
+ * @param {import('http').IncomingMessage} req
+ * @param {URL} targetUrl
+ * @returns {Record<string, string|string[]>}
+ */
+function buildUpstreamHeaders(req, targetUrl) {
+  const headers = stripHopByHop(req.headers);
+
+  for (const name of Object.keys(headers)) {
+    if (name.startsWith('x-user-') || name === 'x-request-id' || name.startsWith('x-forwarded-')) {
+      delete headers[name];
+    }
+  }
+  delete headers['authorization'];
+  delete headers['cookie'];
+
+  headers['host'] = targetUrl.host;
+  headers['x-forwarded-for'] = getClientIp(req);
+  headers['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http';
+  if (req.headers['host']) {
+    headers['x-forwarded-host'] = req.headers['host'];
+  }
+  headers['x-request-id'] = getRequestId(req);
+
+  if (req.user) {
+    headers['x-user-id'] = String(req.user.id);
+    headers['x-user-email'] = req.user.email || '';
+    headers['x-user-roles'] = (req.user.roles || []).join(',');
+    headers['x-user-permissions'] = (req.user.permissions || []).join(',');
+  }
+
+  return headers;
+}
+
+/**
+ * Reenvía la petición al microservicio destino con streams nativos.
+ * Conserva método, ruta, query string y cuerpo; devuelve al cliente la respuesta tal cual.
+ *
+ * Errores (siempre JSON):
+ *   503 ServiceUnavailable  el servicio no acepta conexiones o su nombre no resuelve
+ *   504 GatewayTimeout      el servicio no responde dentro de PROXY_TIMEOUT_MS
+ *   502 BadGateway          la conexión se corta o la respuesta es inválida
+ *
+ * @param {import('http').IncomingMessage} req
+ * @param {import('http').ServerResponse} res
+ * @param {string} targetBaseUrl URL base del destino (ej. http://productos-service:8080)
+ * @param {string} serviceName Nombre del servicio (logs y errores)
  */
 function forwardRequest(req, res, targetBaseUrl, serviceName) {
   const requestId = getRequestId(req);
+  res.locals = { ...(res.locals || {}), upstream: serviceName };
 
-  // Construir la URL de destino conservando ruta completa y query string (pass-through)
   let targetUrl;
   try {
-    targetUrl = new URL(req.url, targetBaseUrl);
+    const base = new URL(targetBaseUrl);
+    const incoming = new URL(req.url, 'http://gateway.local');
+    targetUrl = new URL(incoming.pathname + incoming.search, base);
   } catch (err) {
-    sendError(res, 400, 'InvalidUrl', `URL de destino inválida: ${err.message}`);
+    console.error(`[PROXY] URL de destino inválida para '${serviceName}': ${targetBaseUrl}`);
+    sendError(res, 500, 'GatewayMisconfigured', `El destino configurado para '${serviceName}' no es válido`);
     return;
   }
 
-  // Preparar cabeceras para el reenvío
-  const proxyHeaders = { ...req.headers };
-
-  // Sobrescribir Host con el del servicio destino
-  proxyHeaders['host'] = targetUrl.host;
-
-  // Cabeceras estándar de proxy inverso
-  const clientIp = req.socket.remoteAddress || '127.0.0.1';
-  if (proxyHeaders['x-forwarded-for']) {
-    proxyHeaders['x-forwarded-for'] = `${proxyHeaders['x-forwarded-for']}, ${clientIp}`;
-  } else {
-    proxyHeaders['x-forwarded-for'] = clientIp;
-  }
-  proxyHeaders['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http';
-  proxyHeaders['x-forwarded-host'] = req.headers['host'] || '';
-
-  // Inyectar X-Request-Id garantizado
-  proxyHeaders['x-request-id'] = requestId;
-
-  // Inyectar cabeceras internas de propagación de identidad si el usuario está autenticado
-  if (req.user) {
-    proxyHeaders['x-user-id'] = String(req.user.id);
-    proxyHeaders['x-user-roles'] = (req.user.roles || []).join(',');
-    proxyHeaders['x-user-permissions'] = (req.user.permissions || []).join(',');
-  } else {
-    // Si la petición es pública, eliminar cabeceras X-User que pudieran venir del exterior
-    delete proxyHeaders['x-user-id'];
-    delete proxyHeaders['x-user-roles'];
-    delete proxyHeaders['x-user-permissions'];
-  }
-
-  // Opciones de la petición HTTP cliente hacia el microservicio
   const isHttps = targetUrl.protocol === 'https:';
   const clientModule = isHttps ? https : http;
 
-  const requestOptions = {
+  const proxyReq = clientModule.request({
     protocol: targetUrl.protocol,
     hostname: targetUrl.hostname,
     port: targetUrl.port || (isHttps ? 443 : 80),
     path: targetUrl.pathname + targetUrl.search,
     method: req.method,
-    headers: proxyHeaders,
+    headers: buildUpstreamHeaders(req, targetUrl),
     timeout: config.proxyTimeoutMs
+  });
+
+  let failed = false;
+  const fail = (status, code, message, details) => {
+    if (failed) return;
+    failed = true;
+    if (res.headersSent) {
+      // La respuesta ya empezó: no se puede cambiar el estado, solo cortar la conexión
+      res.destroy();
+      return;
+    }
+    sendError(res, status, code, message, { service: serviceName, ...details });
   };
 
-  const proxyReq = clientModule.request(requestOptions, (proxyRes) => {
-    // Propagar código de estado y cabeceras del microservicio hacia el cliente
-    const responseHeaders = { ...proxyRes.headers };
-    responseHeaders['x-request-id'] = requestId;
-    res.writeHead(proxyRes.statusCode, responseHeaders);
-
-    // Conectar el stream de respuesta del microservicio directamente a la respuesta del cliente
+  proxyReq.on('response', proxyRes => {
+    const headers = stripHopByHop(proxyRes.headers);
+    headers['x-request-id'] = requestId;
+    res.writeHead(proxyRes.statusCode, headers);
     proxyRes.pipe(res);
-  });
 
-  // Manejo de Timeout (Servicio no responde en el tiempo límite -> 504 / 502)
-  proxyReq.on('timeout', () => {
-    proxyReq.destroy();
-    if (!res.headersSent) {
-      sendError(
-        res,
-        504,
-        'GatewayTimeout',
-        `Tiempo de espera agotado al comunicar con el microservicio '${serviceName}'`,
-        { service: serviceName, timeoutMs: config.proxyTimeoutMs }
-      );
-    }
-  });
-
-  // Manejo de errores de conexión (Servicio caído / detenido -> 503 / 502)
-  proxyReq.on('error', (err) => {
-    if (res.headersSent) return;
-
-    const isConnectionError = (
-      err.code === 'ECONNREFUSED' ||
-      err.code === 'ENOTFOUND' ||
-      err.code === 'EHOSTUNREACH' ||
-      err.code === 'ENETUNREACH'
-    );
-
-    const statusCode = isConnectionError ? 503 : 502;
-    const errorCode = isConnectionError ? 'ServiceUnavailable' : 'BadGateway';
-    const message = isConnectionError
-      ? `El microservicio destino '${serviceName}' no está disponible o se encuentra detenido`
-      : `Error de pasarela en la comunicación con '${serviceName}': ${err.message}`;
-
-    sendError(res, statusCode, errorCode, message, {
-      service: serviceName,
-      code: err.code || 'UNKNOWN'
+    proxyRes.on('error', err => {
+      console.error(`[PROXY] Respuesta interrumpida desde '${serviceName}' (${requestId}): ${err.message}`);
+      fail(502, 'BadGateway', `La respuesta de '${serviceName}' se interrumpió`, { code: err.code || 'UNKNOWN' });
     });
   });
 
-  // Manejo de cancelación o error en el stream de la petición del cliente
-  req.on('error', (err) => {
-    proxyReq.destroy(err);
+  proxyReq.on('timeout', () => {
+    fail(504, 'GatewayTimeout', `El microservicio '${serviceName}' no respondió a tiempo`, { timeoutMs: config.proxyTimeoutMs });
+    proxyReq.destroy();
   });
 
-  // Conectar el cuerpo de la petición entrante al stream de la petición reenviada
+  proxyReq.on('error', err => {
+    console.error(`[PROXY] Error comunicando con '${serviceName}' (${requestId}): ${err.code || ''} ${err.message}`);
+    if (UNAVAILABLE_CODES.has(err.code)) {
+      fail(503, 'ServiceUnavailable', `El microservicio '${serviceName}' no está disponible`, { code: err.code });
+    } else {
+      fail(502, 'BadGateway', `Error de comunicación con el microservicio '${serviceName}'`, { code: err.code || 'UNKNOWN' });
+    }
+  });
+
+  // Si el cliente aborta, se cancela la petición al destino
+  req.on('aborted', () => proxyReq.destroy());
+  req.on('error', err => proxyReq.destroy(err));
+
   req.pipe(proxyReq);
 }
 
 module.exports = {
-  forwardRequest
+  forwardRequest,
+  buildUpstreamHeaders,
+  stripHopByHop
 };
