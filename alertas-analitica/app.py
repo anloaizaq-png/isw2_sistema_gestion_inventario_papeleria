@@ -15,6 +15,7 @@ from werkzeug.exceptions import HTTPException
 
 from config import Config
 from database import consultar_uno
+from registro import registrar_logs
 from rutas.umbrales import bp as umbrales_bp
 from rutas.temporadas import bp as temporadas_bp
 from rutas.alertas import bp as alertas_bp
@@ -52,6 +53,9 @@ def error_json(codigo, mensaje):
 def crear_app():
     app = Flask(__name__)
     app.json = ProveedorJSON(app)
+
+    # Registro de cada petición en la salida estándar (RNF10)
+    registrar_logs(app)
 
     # Acepta las rutas con y sin barra final (/api/alertas y /api/alertas/)
     # para que el Gateway no reciba redirecciones.
