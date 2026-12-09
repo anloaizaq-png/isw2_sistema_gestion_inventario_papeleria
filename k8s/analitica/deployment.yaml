@@ -1,0 +1,60 @@
+# Componente: analitica | Responsable: Salomé | Plantilla común: k8s/README.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analitica-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: analitica-service
+    componente: analitica
+    sistema: cotton-cloud-paper
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: analitica-service
+  template:
+    metadata:
+      labels:
+        app: analitica-service
+        componente: analitica
+        sistema: cotton-cloud-paper
+    spec:
+      containers:
+        - name: analitica
+          image: cotton-analitica:1.0        # imagen local construida dentro de Minikube (desplegar.sh)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: analitica-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: analitica-secret
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"
+          # Recibe tráfico solo cuando /health responde (servicio y base de datos, RNF18)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # Si deja de responder, Kubernetes reinicia el contenedor
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
