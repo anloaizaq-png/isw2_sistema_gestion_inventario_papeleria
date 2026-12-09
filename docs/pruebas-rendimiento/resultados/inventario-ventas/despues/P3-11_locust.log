@@ -1,0 +1,49 @@
+[2026-12-09 15:13:20,742] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 15:13:20,745] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 15:13:20,746] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-12-09 15:13:24,763] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 5} (5 total users)
+[2026-12-09 15:14:20,221] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 15:14:20,295] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-11] POST /api/ventas/{id}/confirmacion                                       591     1(0.17%) |     35      14     262     24 |    9.93        0.02
+POST     [aux] POST /api/auth/login                                                         5     0(0.00%) |    247     160     357    240 |    0.08        0.00
+POST     [aux] POST /api/ventas (preparación)                                             612    20(3.27%) |    125       4   10008     18 |   10.29        0.34
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1208    21(1.74%) |     81       4   10008     21 |   20.30        0.35
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-11] POST /api/ventas/{id}/confirmacion                                             24     34     44     49     61     82    110    150    260    260    260    591
+POST     [aux] POST /api/auth/login                                                            240    250    250    360    360    360    360    360    360    360    360      5
+POST     [aux] POST /api/ventas (preparación)                                                   18     22     27     34     50     65   1700   3500  10000  10000  10000    612
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             21     27     37     44     56     82    240   1700   7400  10000  10000   1208
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  POST [P3-11] POST /api/ventas/{id}/confirmacion: HTTP 502 (esperado (200,)): {"status":"error","error":"BadGateway","message":"Error de pasarela en la comunicación con 'ventas-service': read ECONNRESET","timestamp":"2026-12-09T20:13:46.505Z","details":{"service":"ventas-servic
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.634Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.721Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.724Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.817Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.905Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.915Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.925Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:46.974Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:47.088Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:48.182Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:49.335Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:50.423Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:51.512Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:52.600Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:52.917Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:54.198Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:54.839Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:56.313Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 503 (esperado (201,)): {"status":"error","error":"ServiceUnavailable","message":"El microservicio destino 'ventas-service' no está disponible o se encuentra detenido","timestamp":"2026-12-09T20:13:56.886Z","details":{"servi
+1                  POST [aux] POST /api/ventas (preparación): HTTP 504 (esperado (201,)): {"status":"error","error":"GatewayTimeout","message":"Tiempo de espera agotado al comunicar con el microservicio 'ventas-service'","timestamp":"2026-12-09T20:13:57.473Z","details":{"service":"ventas-s
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+

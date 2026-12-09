@@ -1,0 +1,21 @@
+[2026-12-09 14:55:23,997] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:55:24,000] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 14:55:24,001] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-09 14:55:28,020] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 10} (10 total users)
+[2026-12-09 14:56:23,724] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:56:23,817] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [P3-04] GET /api/inventario/disponibilidad                                      1749     0(0.00%) |     25       4    1674     10 |   29.27        0.00
+POST     [aux] POST /api/auth/login                                                        10     0(0.00%) |    730     344    1653    590 |    0.17        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1759     0(0.00%) |     29       4    1674     10 |   29.43        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [P3-04] GET /api/inventario/disponibilidad                                             10     12     15     20     44     48     55    300   1600   1700   1700   1749
+POST     [aux] POST /api/auth/login                                                            590    710    710   1600   1700   1700   1700   1700   1700   1700   1700     10
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             10     12     15     21     44     49     71    530   1700   1700   1700   1759
+
