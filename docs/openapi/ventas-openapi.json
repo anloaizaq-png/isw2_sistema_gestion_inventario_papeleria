@@ -1,0 +1,917 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cotton Cloud Paper - Microservicio Ventas y Pedidos",
+    "description": "Microservicio de gesti\u00f3n de ventas, pedidos, confirmaciones, cancelaciones y devoluciones",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/ventas": {
+      "get": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Listar Ventas",
+        "description": "Lista ventas con filtros opcionales estado, fecha_inicio, fecha_fin.",
+        "operationId": "listar_ventas_api_ventas_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por estado (pendiente, confirmada, cancelada)",
+              "title": "Estado"
+            },
+            "description": "Filtro opcional por estado (pendiente, confirmada, cancelada)"
+          },
+          {
+            "name": "fecha_inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por fecha inicial",
+              "title": "Fecha Inicio"
+            },
+            "description": "Filtro opcional por fecha inicial"
+          },
+          {
+            "name": "fecha_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por fecha final",
+              "title": "Fecha Fin"
+            },
+            "description": "Filtro opcional por fecha final"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VentaResponse"
+                  },
+                  "title": "Response Listar Ventas Api Ventas Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Crear Venta",
+        "description": "Crea pedido en estado 'pendiente'.\nConsulta cada producto en PRODUCTOS_URL para validar que est\u00e9 activo y\nobtener su precioventa real, calculando subtotal y total.",
+        "operationId": "crear_venta_api_ventas_post",
+        "parameters": [
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VentaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{id}": {
+      "get": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Consultar Venta",
+        "description": "Consulta venta con sus detalles por ID.",
+        "operationId": "consultar_venta_api_ventas__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VentaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{id}/confirmacion": {
+      "post": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Confirmar Venta",
+        "description": "Confirma una venta en estado 'pendiente' validando stock y descontando en Inventario.\nIdempotente con operacion_id. En caso de fallo por stock insuficiente, revierte/compensa.",
+        "operationId": "confirmar_venta_api_ventas__id__confirmacion_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmacionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{id}/cancelacion": {
+      "post": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Cancelar Venta",
+        "description": "Cancela un pedido si est\u00e1 en estado 'pendiente'.\nSi ya estaba 'confirmada' o 'cancelada', retorna 409 Conflict.",
+        "operationId": "cancelar_venta_api_ventas__id__cancelacion_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelacionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelacionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ventas/{id}/devoluciones": {
+      "post": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Registrar Devolucion",
+        "description": "Registra devoluci\u00f3n sobre venta confirmada.\nValida que la suma acumulada de devoluciones no supere la cantidad vendida.\nLlama a POST {INVENTARIO_URL}/api/inventario/devoluciones para reintegrar el stock.\nIdempotente con operacion_id.",
+        "operationId": "registrar_devolucion_api_ventas__id__devoluciones_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevolucionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "ventas"
+        ],
+        "summary": "Listar Devoluciones Venta",
+        "description": "Lista las devoluciones registradas para una venta espec\u00edfica.",
+        "operationId": "listar_devoluciones_venta_api_ventas__id__devoluciones_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DevolucionResponse"
+                  },
+                  "title": "Response Listar Devoluciones Venta Api Ventas  Id  Devoluciones Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "description": "Endpoint para verificaci\u00f3n de salud HTTP del servicio.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "info"
+        ],
+        "summary": "Root",
+        "description": "Informaci\u00f3n general del servicio.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CancelacionRequest": {
+        "properties": {
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "Motivo de la cancelaci\u00f3n"
+          }
+        },
+        "type": "object",
+        "title": "CancelacionRequest"
+      },
+      "CancelacionResponse": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "venta_id": {
+            "type": "integer",
+            "title": "Venta Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje",
+          "venta_id",
+          "estado"
+        ],
+        "title": "CancelacionResponse"
+      },
+      "ConfirmacionRequest": {
+        "properties": {
+          "operacion_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operacion Id",
+            "description": "Identificador \u00fanico para idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operacion_id"
+        ],
+        "title": "ConfirmacionRequest"
+      },
+      "ConfirmacionResponse": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "venta_id": {
+            "type": "integer",
+            "title": "Venta Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "operacion_id": {
+            "type": "string",
+            "title": "Operacion Id"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "idempotente": {
+            "type": "boolean",
+            "title": "Idempotente",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje",
+          "venta_id",
+          "estado",
+          "operacion_id",
+          "total"
+        ],
+        "title": "ConfirmacionResponse"
+      },
+      "DetalleDevolucionResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "devolucion_id": {
+            "type": "integer",
+            "title": "Devolucion Id"
+          },
+          "detalle_venta_id": {
+            "type": "integer",
+            "title": "Detalle Venta Id"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "devolucion_id",
+          "detalle_venta_id",
+          "cantidad"
+        ],
+        "title": "DetalleDevolucionResponse"
+      },
+      "DetalleVentaResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "venta_id": {
+            "type": "integer",
+            "title": "Venta Id"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          },
+          "precio_unitario": {
+            "type": "string",
+            "title": "Precio Unitario"
+          },
+          "subtotal": {
+            "type": "string",
+            "title": "Subtotal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "venta_id",
+          "producto_id",
+          "cantidad",
+          "precio_unitario",
+          "subtotal"
+        ],
+        "title": "DetalleVentaResponse"
+      },
+      "DevolucionCreate": {
+        "properties": {
+          "operacion_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operacion Id",
+            "description": "Identificador \u00fanico de la operaci\u00f3n"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "Motivo de la devoluci\u00f3n",
+            "default": "Devoluci\u00f3n de cliente"
+          },
+          "detalles": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDevolucionCreate"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Detalles",
+            "description": "Detalles de los productos a devolver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operacion_id",
+          "detalles"
+        ],
+        "title": "DevolucionCreate"
+      },
+      "DevolucionResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "venta_id": {
+            "type": "integer",
+            "title": "Venta Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "operacion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacion Id"
+          },
+          "detalles": {
+            "items": {
+              "$ref": "#/components/schemas/DetalleDevolucionResponse"
+            },
+            "type": "array",
+            "title": "Detalles",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "venta_id",
+          "estado",
+          "fecha"
+        ],
+        "title": "DevolucionResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ItemDevolucionCreate": {
+        "properties": {
+          "detalle_venta_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Detalle Venta Id",
+            "description": "ID del detalle_venta a devolver"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad de unidades a devolver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detalle_venta_id",
+          "cantidad"
+        ],
+        "title": "ItemDevolucionCreate"
+      },
+      "ItemPedidoCreate": {
+        "properties": {
+          "producto_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Producto Id",
+            "description": "ID l\u00f3gico del producto"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad a ordenar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "producto_id",
+          "cantidad"
+        ],
+        "title": "ItemPedidoCreate"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VentaCreate": {
+        "properties": {
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id",
+            "description": "ID del usuario (opcional si viene en X-User-Id)"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Id",
+            "description": "ID de la bodega de despacho"
+          },
+          "detalles": {
+            "items": {
+              "$ref": "#/components/schemas/ItemPedidoCreate"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Detalles",
+            "description": "Lista de productos y cantidades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bodega_id",
+          "detalles"
+        ],
+        "title": "VentaCreate"
+      },
+      "VentaResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "usuario_id": {
+            "type": "integer",
+            "title": "Usuario Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "operacion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacion Id"
+          },
+          "detalles": {
+            "items": {
+              "$ref": "#/components/schemas/DetalleVentaResponse"
+            },
+            "type": "array",
+            "title": "Detalles",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "usuario_id",
+          "bodega_id",
+          "estado",
+          "total",
+          "fecha"
+        ],
+        "title": "VentaResponse"
+      }
+    }
+  }
+}
