@@ -49,3 +49,6 @@ htmlcov/
 
 # Especificaciones internas temporales
 docs/GATEWAY_SPEC.md
+
+# Datos generados por la demo de escalado de Inventario
+docs/escalado-inventario/datos_demo.json
