@@ -1,0 +1,127 @@
+# Componente: analitica | Responsable: Salomé | Plantilla común: k8s/README.md
+# Base de datos propia del servicio (RNF02): MySQL 8 con volumen persistente.
+# Una sola réplica y estrategia Recreate: dos pods de MySQL no pueden usar el mismo volumen a la vez.
+# Carga alertas-analitica/db/schema.sql al crearse (ConfigMap analitica-db-init, creado por desplegar.sh),
+# igual que en docker-compose.yml.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-analitica-datos
+  namespace: cotton-cloud-paper
+  labels:
+    app: db-analitica
+    componente: analitica
+    sistema: cotton-cloud-paper
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-analitica
+  namespace: cotton-cloud-paper
+  labels:
+    app: db-analitica
+    componente: analitica
+    sistema: cotton-cloud-paper
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db-analitica
+  template:
+    metadata:
+      labels:
+        app: db-analitica
+        componente: analitica
+        sistema: cotton-cloud-paper
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          # Sin performance_schema (módulo de diagnóstico que no se usa): ahorra unos 200 MB por base
+          args: ["--performance-schema=OFF"]
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: analitica-config
+                  key: DB_NAME
+            - name: MYSQL_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: analitica-config
+                  key: DB_USER
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: analitica-secret
+                  key: DB_PASSWORD
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: analitica-secret
+                  key: MYSQL_ROOT_PASSWORD
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              memory: "768Mi"
+          # Lista solo cuando MySQL acepta conexiones por TCP (durante la inicialización no lo hace)
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/mysql
+            # Script inicial de la base (solo se ejecuta cuando el volumen está vacío)
+            - name: script-inicial
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: db-analitica-datos
+        # ConfigMap con schema.sql, creado por desplegar.sh desde alertas-analitica/db/schema.sql
+        - name: script-inicial
+          configMap:
+            name: analitica-db-init
+---
+# Service interno: solo accesible dentro del clúster (las bases no se exponen)
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-analitica
+  namespace: cotton-cloud-paper
+  labels:
+    app: db-analitica
+    componente: analitica
+    sistema: cotton-cloud-paper
+spec:
+  type: ClusterIP
+  selector:
+    app: db-analitica
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+      protocol: TCP
