@@ -1,0 +1,60 @@
+# Componente: ventas | Responsable: Ana | Plantilla común: k8s/README.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ventas-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: ventas-service
+    componente: ventas
+    sistema: cotton-cloud-paper
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ventas-service
+  template:
+    metadata:
+      labels:
+        app: ventas-service
+        componente: ventas
+        sistema: cotton-cloud-paper
+    spec:
+      containers:
+        - name: ventas
+          image: cotton-ventas:1.0          # imagen local construida dentro de Minikube (desplegar.sh)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ventas-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ventas-secret
+                  key: DB_PASSWORD
+          resources:
+            requests:            # el escalado automático (HPA) se calcula sobre estos valores
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"
+          # Recibe tráfico solo cuando /health responde (RNF18)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # Si deja de responder, Kubernetes reinicia el contenedor
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
