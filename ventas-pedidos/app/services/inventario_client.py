@@ -2,8 +2,14 @@ import httpx
 from fastapi import HTTPException, status
 from app.config import settings
 
+# Cliente HTTP compartido por todo el proceso: reutiliza conexiones (keep-alive) hacia los
+# demás servicios en lugar de abrir una conexión TCP nueva en cada llamada.
+# Es síncrono porque los endpoints que lo usan son síncronos (FastAPI los ejecuta en un hilo
+# del threadpool): así una espera de bloqueo en MySQL no detiene el bucle de eventos.
+_cliente = httpx.Client(timeout=5.0, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20))
 
-async def verificar_disponibilidad_stock(producto_id: int, bodega_id: int, cantidad: int) -> bool:
+
+def verificar_disponibilidad_stock(producto_id: int, bodega_id: int, cantidad: int) -> bool:
     """
     Consulta GET {INVENTARIO_URL}/api/inventario/disponibilidad
     para verificar que exista stock suficiente disponible antes de descontar.
@@ -15,8 +21,7 @@ async def verificar_disponibilidad_stock(producto_id: int, bodega_id: int, canti
         "cantidad": cantidad,
     }
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url, params=params)
+        response = _cliente.get(url, params=params)
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -33,7 +38,7 @@ async def verificar_disponibilidad_stock(producto_id: int, bodega_id: int, canti
     return bool(data.get("disponible", False))
 
 
-async def descontar_stock_inventario(
+def descontar_stock_inventario(
     operacion_id: str,
     venta_id: int,
     producto_id: int,
@@ -53,8 +58,7 @@ async def descontar_stock_inventario(
         "cantidad": cantidad,
     }
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.post(url, json=payload)
+        response = _cliente.post(url, json=payload)
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -76,7 +80,7 @@ async def descontar_stock_inventario(
     return response.json()
 
 
-async def reintegrar_stock_inventario(
+def reintegrar_stock_inventario(
     operacion_id: str,
     devolucion_id: int,
     producto_id: int,
@@ -98,8 +102,7 @@ async def reintegrar_stock_inventario(
         "motivo": motivo,
     }
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.post(url, json=payload)
+        response = _cliente.post(url, json=payload)
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -40,8 +40,12 @@ app.include_router(ventas_router)
 
 
 @app.get("/health", tags=["health"])
-def health_check():
+async def health_check():
     """
+    Asíncrono y sin E/S: se atiende en el bucle de eventos aunque todos los hilos del
+    threadpool estén ocupados con peticiones lentas, así las sondas de Kubernetes no
+    matan el pod por una saturación pasajera.
+
     Endpoint para verificación de salud HTTP del servicio.
     """
     return {"status": "ok", "service": "ventas-service"}

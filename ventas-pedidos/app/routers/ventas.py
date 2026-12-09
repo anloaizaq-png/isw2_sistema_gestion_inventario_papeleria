@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import models, schemas
 from app.database import get_db
@@ -29,7 +29,8 @@ def listar_ventas(
     """
     Lista ventas con filtros opcionales estado, fecha_inicio, fecha_fin.
     """
-    query = db.query(models.Venta)
+    # selectinload: los detalles de todas las ventas se cargan en una sola consulta adicional (evita N+1)
+    query = db.query(models.Venta).options(selectinload(models.Venta.detalles))
     if estado:
         query = query.filter(models.Venta.estado == estado.lower())
     if fecha_inicio:
@@ -40,7 +41,7 @@ def listar_ventas(
 
 
 @router.post("", response_model=schemas.VentaResponse, status_code=status.HTTP_201_CREATED)
-async def crear_venta(
+def crear_venta(
     payload: schemas.VentaCreate,
     x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
     db: Session = Depends(get_db),
@@ -67,7 +68,7 @@ async def crear_venta(
     detalles_calculados = []
 
     for item in payload.detalles:
-        producto_data = await consultar_producto(item.producto_id)
+        producto_data = consultar_producto(item.producto_id)
         precio_unitario = producto_data["_precio_unitario"]
         subtotal = precio_unitario * Decimal(str(item.cantidad))
         total_acumulado += subtotal
@@ -126,7 +127,7 @@ def consultar_venta(id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/{id}/confirmacion", response_model=schemas.ConfirmacionResponse, status_code=status.HTTP_200_OK)
-async def confirmar_venta(
+def confirmar_venta(
     id: int,
     payload: schemas.ConfirmacionRequest,
     db: Session = Depends(get_db),
@@ -172,7 +173,7 @@ async def confirmar_venta(
 
     # 2. Consultar disponibilidad previa de stock en inventario
     for detalle in venta.detalles:
-        disponible = await verificar_disponibilidad_stock(
+        disponible = verificar_disponibilidad_stock(
             producto_id=detalle.producto_id,
             bodega_id=venta.bodega_id,
             cantidad=detalle.cantidad,
@@ -188,7 +189,7 @@ async def confirmar_venta(
     try:
         for detalle in venta.detalles:
             op_item = f"{payload.operacion_id}-item-{detalle.id}"
-            await descontar_stock_inventario(
+            descontar_stock_inventario(
                 operacion_id=op_item,
                 venta_id=venta.id,
                 producto_id=detalle.producto_id,
@@ -201,7 +202,7 @@ async def confirmar_venta(
         for det_prev, op_prev in descuentos_completados:
             compensa_op = f"reversion-{op_prev}"
             try:
-                await reintegrar_stock_inventario(
+                reintegrar_stock_inventario(
                     operacion_id=compensa_op,
                     devolucion_id=0,
                     producto_id=det_prev.producto_id,
@@ -271,7 +272,7 @@ def cancelar_venta(
 
 
 @router.post("/{id}/devoluciones", response_model=schemas.DevolucionResponse, status_code=status.HTTP_201_CREATED)
-async def registrar_devolucion(
+def registrar_devolucion(
     id: int,
     payload: schemas.DevolucionCreate,
     db: Session = Depends(get_db),
@@ -352,7 +353,7 @@ async def registrar_devolucion(
         for item in payload.detalles:
             det_v = detalles_dict[item.detalle_venta_id]
             op_reintegro = f"{payload.operacion_id}-item-{item.detalle_venta_id}"
-            await reintegrar_stock_inventario(
+            reintegrar_stock_inventario(
                 operacion_id=op_reintegro,
                 devolucion_id=devolucion.id,
                 producto_id=det_v.producto_id,
@@ -399,4 +400,9 @@ def listar_devoluciones_venta(id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Venta con ID {id} no encontrada",
         )
-    return db.query(models.Devolucion).filter(models.Devolucion.venta_id == id).all()
+    return (
+        db.query(models.Devolucion)
+        .options(selectinload(models.Devolucion.detalles))
+        .filter(models.Devolucion.venta_id == id)
+        .all()
+    )
