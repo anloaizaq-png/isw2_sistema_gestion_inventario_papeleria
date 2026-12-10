@@ -157,14 +157,40 @@ Pantallas de este alcance y los endpoints que consumen:
 
 ## 5. Puntos críticos de rendimiento
 
-1. **Consulta de stock bajo carga.** Con una sola réplica, la CPU del pod se satura (~300m: un proceso Uvicorn no aprovecha más de un núcleo) y las peticiones hacen cola hasta el timeout de 10 s del Gateway. Mitigado con el HPA (sección 3).
-2. **Conexiones a MySQL al escalar.** Antes de configurar el pool por réplica, 6 réplicas × 30 conexiones (180) superaban el límite por defecto de MySQL (151). Mitigado con pool configurable y `max_connections=250`.
-3. **Confirmación de ventas en serie.** Cada ítem hace 2 llamadas HTTP a Inventario, y cada llamada abre un cliente `httpx` nuevo, sin reutilizar conexiones. La latencia crece con el número de ítems y con la latencia de Inventario. Se mide en las pruebas P3-11, P3-12 y P3-15.
-4. **Contención en el mismo producto.** Descuentos concurrentes sobre la misma existencia se serializan por el bloqueo de fila. Es correcto pero limita el throughput de ventas de un mismo producto (P3-07 y P3-12).
-5. **Listados sin paginación.** `GET /inventario/stock`, `GET /inventario/movimientos` y `GET /ventas` sin filtros devuelven todo. Con el crecimiento de movimientos y ventas aumenta el tamaño de la respuesta y la latencia.
-6. **El Gateway como paso obligado.** Toda petición pasa por una réplica del Gateway, que valida el JWT. Si Inventario sigue escalando, el siguiente cuello de botella es el Gateway.
+Medidos con las pruebas P3-01 a P3-15 sobre el sistema desplegado, todas por el Gateway con JWT, en dos rondas: código original (`antes`) y con optimizaciones (`despues`). Detalle completo en [`docs/pruebas-rendimiento/README_inventario_ventas.md`](../pruebas-rendimiento/README_inventario_ventas.md).
 
-Las pruebas P3-01 a P3-15 miden estos puntos y comparan antes y después de las optimizaciones (Paso 4, `docs/pruebas-rendimiento`).
+1. **Ventas se congelaba con escrituras concurrentes sobre la misma venta.** Era el hallazgo más grave.
+   - *Causa:* los endpoints de crear, confirmar y devolver eran `async def` pero usaban la sesión síncrona de SQLAlchemy. Una petición esperando un bloqueo de MySQL (`SELECT … FOR UPDATE`) detenía el único hilo del bucle de eventos. La que tenía el bloqueo ya no podía terminar, y todo el proceso quedaba parado hasta el timeout de MySQL o un reinicio del pod.
+   - *Efecto:* P3-14 (devoluciones concurrentes) fallaba al 100 % y P3-15 (confirmación con integración) al 46,5 %.
+   - *Corrección:* endpoints síncronos, que FastAPI ejecuta en su threadpool. Se aplicó lo mismo a `registrar_movimiento` de Inventario.
+   - *Resultado:* P3-14 pasa a 0 % de errores (de 2,3 a 56,7 RPS; p95 de 10 s a 51 ms) y P3-15 a 0 % (de 1,2 a 19,9 RPS).
+2. **Reinicios por la sonda de vida y descuadre de la saga.**
+   - *Causa:* `/health` era síncrono. Con el threadpool lleno no respondía en 1 s y Kubernetes reiniciaba el pod. Si moría a mitad de una confirmación, Inventario quedaba descontado y la venta seguía `pendiente`.
+   - *Corrección:* `/health` asíncrono y sin E/S.
+   - *Resultado:* la verificación de consistencia Ventas↔Inventario pasa de FALLO a OK (6.335 unidades cuadradas) y los reinicios bajan de 4 a 1.
+3. **Llamadas entre servicios sin reutilizar conexiones.**
+   - *Corrección:* cada llamada a Productos o Inventario abría un cliente `httpx` nuevo; ahora se usa un `httpx.Client` compartido con *keep-alive*.
+   - *Resultado:* junto con el punto 1, crear venta (P3-09) baja su p95 de 370 a 64 ms y devolver (P3-13) de 150 a 64 ms.
+4. **Listado de ventas sin paginación.**
+   - *Situación:* `GET /api/ventas?estado` devolvía miles de ventas y cargaba sus detalles con una consulta por venta (N+1).
+   - *Corrección:* con `selectinload` son 2 consultas por petición.
+   - *Resultado:* los errores de P3-10 bajan de 54,7 % a 2,2 %, pero la latencia sigue en ~5 s por el tamaño de la respuesta. Es el punto que sigue abierto (sección 7).
+5. **Consulta de stock bajo carga.**
+   - *Situación:* con una sola réplica, la CPU del pod se satura (~300m: un proceso Uvicorn no aprovecha más de un núcleo).
+   - *Mitigación:* el HPA, con resultado de 97 a 283 RPS (sección 3).
+   - *P3-01 a P3-08:* 0 % de errores en las dos rondas; en P3-03 (80 usuarios) Inventario escaló hasta 5 réplicas.
+6. **Conexiones a MySQL al escalar.**
+   - *Situación:* 6 réplicas × 30 conexiones (180) superaban el límite por defecto de MySQL (151).
+   - *Mitigación:* pool configurable por réplica y `max_connections=250`.
+7. **Contención en el mismo producto.** Los descuentos concurrentes sobre la misma existencia se serializan por el bloqueo de fila. Es correcto: con 150 unidades escasas y 30 usuarios no hubo sobreventa ni stock negativo (P3-06, P3-12). Pero limita el throughput de un producto muy vendido: en P3-12, p95 de 1,7 s.
+8. **El Gateway como paso obligado.** Toda petición pasa por el Gateway, que valida el JWT. Llegó a ~360m de CPU en P3-03; si Inventario sigue escalando, es el siguiente cuello de botella.
+
+| Prueba | Errores antes → después | RPS antes → después | p95 antes → después |
+| :--- | :--- | :--- | :--- |
+| P3-09 crear venta | 0 % → 0 % | 22,6 → 29,0 | 370 → 64 ms |
+| P3-10 listar ventas | 54,7 % → 2,2 % | 5,7 → 6,1 | 10 s → 9,1 s |
+| P3-14 devoluciones concurrentes | 100 % → 0 % | 2,3 → 56,7 | 10 s → 51 ms |
+| P3-15 integración Ventas → Inventario | 46,5 % → 0 % | 1,2 → 19,9 | 10 s → 1,8 s |
 
 ## 6. Decisiones y *trade-offs*
 
@@ -184,4 +210,6 @@ Las pruebas P3-01 a P3-15 miden estos puntos y comparan antes y después de las 
 - **Cancelación:** guardar el `motivo` en la base de datos; hoy solo se devuelve en la respuesta.
 - **Arranque con varias réplicas:** si dos réplicas intentan crear las tablas a la vez al arrancar, una puede fallar. Productos y Compras ya lo resolvieron con reintentos; conviene aplicar lo mismo en Inventario y Ventas.
 - **Gateway (otro responsable):** en `develop`, `api-gateway/src/services/userService.js:241` tiene un error de sintaxis que impide arrancarlo, y el driver MySQL no acepta el login por defecto de MySQL 8 si la conexión no va cifrada. Para las pruebas de este documento se usó una copia corregida fuera del repositorio.
+- **Paginación de `GET /api/ventas`:** sigue tardando ~5 s con un histórico grande (punto 4 de la sección 5). La opción compatible es añadir `limit` y `offset` opcionales. No se cambió el comportamiento por defecto porque `alertas-analitica` (`clientes/ventas.py`) consume el listado completo de un rango de fechas; hay que acordarlo con su responsable.
+- **Ventas a medio confirmar:** si un pod muere entre los descuentos y el cambio de estado por una causa ajena (nodo caído, falta de memoria), la venta queda `pendiente` con stock ya descontado. Como los descuentos son idempotentes por `operacion_id`, una tarea de reconciliación puede reintentar esas confirmaciones sin riesgo.
 - **Recursos mínimos del clúster:** con 2 CPU y 3 GiB, la prueba de carga tumbó etcd. El clúster debe iniciarse con `minikube start --cpus=4 --memory=4608`.
