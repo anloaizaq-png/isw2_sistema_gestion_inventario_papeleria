@@ -1,0 +1,27 @@
+[2026-12-10 23:33:05,280] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:33:05,280] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-10 23:33:05,548] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
+[2026-12-10 23:33:09,552] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 50} (50 total users)
+[2026-12-10 23:34:05,172] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 23:34:05,230] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [A06] POST /api/alertas/evaluar (sin Inventario)                                 978    93(9.51%) |   2373      68   10009    340 |   16.36        1.56
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                       978    93(9.51%) |   2373      68   10009    340 |   16.36        1.56
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [A06] POST /api/alertas/evaluar (sin Inventario)                                      340    680   3800   6300   9600  10000  10000  10000  10000  10000  10000    978
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            340    680   3800   6300   9600  10000  10000  10000  10000  10000  10000    978
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+93                 POST [A06] POST /api/alertas/evaluar (sin Inventario): Se esperaba 503 controlado y llegó HTTP 504  
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1
