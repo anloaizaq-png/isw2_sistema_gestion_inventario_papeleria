@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: ventas
-          image: cotton-ventas:1.1          # imagen local construida dentro de Minikube (desplegar.sh)
+          image: cotton-ventas:1.2          # imagen local construida dentro de Minikube (desplegar.sh)
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

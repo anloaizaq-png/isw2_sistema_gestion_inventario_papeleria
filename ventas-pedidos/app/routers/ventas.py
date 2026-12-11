@@ -24,10 +24,18 @@ def listar_ventas(
     estado: Optional[str] = Query(None, description="Filtro opcional por estado (pendiente, confirmada, cancelada)"),
     fecha_inicio: Optional[datetime] = Query(None, description="Filtro opcional por fecha inicial"),
     fecha_fin: Optional[datetime] = Query(None, description="Filtro opcional por fecha final"),
+    limit: Optional[int] = Query(
+        None, ge=1, le=500, description="Opcional: máximo de ventas a devolver. Sin limit se devuelven todas las que cumplan los filtros"
+    ),
+    offset: int = Query(0, ge=0, description="Opcional: ventas a saltar antes de la primera devuelta (para paginar con limit)"),
     db: Session = Depends(get_db),
 ):
     """
     Lista ventas con filtros opcionales estado, fecha_inicio, fecha_fin.
+
+    Paginación opcional con limit/offset. Si no se envía limit, devuelve todas las ventas del
+    filtro, como antes (lo usa Alertas y Analítica para sumar un rango de fechas completo).
+    Orden estable por id descendente: de la más reciente a la más antigua, sin empates entre páginas.
     """
     # selectinload: los detalles de todas las ventas se cargan en una sola consulta adicional (evita N+1)
     query = db.query(models.Venta).options(selectinload(models.Venta.detalles))
@@ -37,7 +45,12 @@ def listar_ventas(
         query = query.filter(models.Venta.fecha >= fecha_inicio)
     if fecha_fin:
         query = query.filter(models.Venta.fecha <= fecha_fin)
-    return query.order_by(models.Venta.fecha.desc()).all()
+    query = query.order_by(models.Venta.id.desc())
+    if offset:
+        query = query.offset(offset)
+    if limit is not None:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.post("", response_model=schemas.VentaResponse, status_code=status.HTTP_201_CREATED)

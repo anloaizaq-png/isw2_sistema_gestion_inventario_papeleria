@@ -45,7 +45,7 @@ if [ "$CONSTRUIR" = true ]; then
   minikube image build -t cotton-gateway:1.0    ./api-gateway
   minikube image build -t cotton-productos:1.1  ./productos
   minikube image build -t cotton-inventario:1.2 ./inventario
-  minikube image build -t cotton-ventas:1.1     ./ventas-pedidos
+  minikube image build -t cotton-ventas:1.2     ./ventas-pedidos
   minikube image build -t cotton-compras:1.1    ./proveedores-compras
   minikube image build -t cotton-analitica:1.0  ./alertas-analitica
 fi
