@@ -9,16 +9,15 @@ GET /api/compras/ordenes-compra   Lista de órdenes de compra (filtros: estado, 
 El servicio de Compras no filtra por fecha, así que el filtro por
 período se aplica aquí con el campo fecha_creacion.
 Se usa en el reporte de compras (RF11).
+Las llamadas usan el corte rápido de clientes/circuito.py.
 """
 
 from datetime import date
 
-import requests
 from flask import abort
 
+from clientes.circuito import consultar_servicio
 from config import Config
-
-TIMEOUT = 5  # segundos
 
 
 def obtener_ordenes():
@@ -27,13 +26,9 @@ def obtener_ordenes():
     Responde 503 si Compras no está disponible y 502 si su respuesta
     no tiene el formato esperado.
     """
-    try:
-        respuesta = requests.get(
-            f"{Config.COMPRAS_URL}/api/compras/ordenes-compra",
-            timeout=TIMEOUT,
-        )
-    except requests.RequestException:
-        abort(503, "Proveedores y Compras no disponible")
+    respuesta = consultar_servicio(
+        "Proveedores y Compras", f"{Config.COMPRAS_URL}/api/compras/ordenes-compra"
+    )
 
     if respuesta.status_code != 200:
         abort(502, "Respuesta inesperada del servicio de Proveedores y Compras")
