@@ -1,0 +1,21 @@
+[2026-12-11 00:00:26,827] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-11 00:00:26,828] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-11 00:00:26,949] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 30 users at a rate of 5.00 per second
+[2026-12-11 00:00:31,953] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 30} (30 total users)
+[2026-12-11 00:01:26,688] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-11 00:01:26,746] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A11] GET /analitica/clasificacion-abc                                          5466     0(0.00%) |     16       9      72     15 |   91.32        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      5466     0(0.00%) |     16       9      72     15 |   91.32        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A11] GET /analitica/clasificacion-abc                                                 15     17     18     19     21     24     28     30     40     72     72   5466
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             15     17     18     19     21     24     28     30     40     72     72   5466
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

@@ -1,0 +1,61 @@
+{
+  "productos": [
+    {
+      "id": 1,
+      "codigo": "PERF-ALE-1",
+      "nombre": "Cuaderno argollado 100 hojas",
+      "precio_venta": 2500
+    },
+    {
+      "id": 2,
+      "codigo": "PERF-ALE-2",
+      "nombre": "Resma de papel carta",
+      "precio_venta": 12000
+    },
+    {
+      "id": 3,
+      "codigo": "PERF-ALE-3",
+      "nombre": "Esfero negro",
+      "precio_venta": 1500
+    },
+    {
+      "id": 4,
+      "codigo": "PERF-ALE-4",
+      "nombre": "Marcador permanente",
+      "precio_venta": 800
+    },
+    {
+      "id": 5,
+      "codigo": "PERF-ALE-5",
+      "nombre": "Carpeta plástica",
+      "precio_venta": 3500
+    }
+  ],
+  "bodega_id": 1,
+  "ventas": [
+    {
+      "id": 1,
+      "confirmada": true
+    },
+    {
+      "id": 2,
+      "confirmada": true
+    },
+    {
+      "id": 3,
+      "confirmada": true
+    },
+    {
+      "id": 4,
+      "confirmada": false
+    }
+  ],
+  "stock": {
+    "1": 82,
+    "2": 41,
+    "3": 6,
+    "4": 3,
+    "5": 0
+  },
+  "productos_perf": "1,2,3,4,5"
+}

@@ -9,28 +9,25 @@ GET /api/productos?page=&limit=   Listado paginado (máximo 100 por página):
 
 Se usa en los reportes y el panel de indicadores (RF11 y RF14) para
 obtener el nombre, el código y el precio de venta de cada producto.
+Las llamadas usan el corte rápido de clientes/circuito.py.
 """
 
-import requests
 from flask import abort
 
+from clientes.circuito import consultar_servicio
 from config import Config
 
-TIMEOUT = 5  # segundos
 LIMITE_POR_PAGINA = 100  # máximo que acepta Productos
 MAXIMO_PAGINAS = 200  # protección para no quedar en un ciclo infinito
 
 
 def _pedir_pagina(pagina):
     """Pide una página del listado de productos y devuelve el cuerpo JSON."""
-    try:
-        respuesta = requests.get(
-            f"{Config.PRODUCTOS_URL}/api/productos",
-            params={"page": pagina, "limit": LIMITE_POR_PAGINA},
-            timeout=TIMEOUT,
-        )
-    except requests.RequestException:
-        abort(503, "Productos no disponible")
+    respuesta = consultar_servicio(
+        "Productos",
+        f"{Config.PRODUCTOS_URL}/api/productos",
+        {"page": pagina, "limit": LIMITE_POR_PAGINA},
+    )
 
     if respuesta.status_code != 200:
         abort(502, "Respuesta inesperada del servicio de Productos")
