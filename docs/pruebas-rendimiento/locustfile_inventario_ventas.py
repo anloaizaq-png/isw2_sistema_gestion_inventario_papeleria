@@ -49,6 +49,9 @@ POOL_DEVOLUCIONES = [f"p3-14-{RONDA}-pool-{i}" for i in range(10)]
 
 CORREO = os.getenv("ADMIN_EMAIL", "admin@cottoncloud.com")
 PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin1234*")
+# P3-10 paginado: con P3_10_LIMITE (p. ej. 50) cada petición pide una página de las primeras 10.
+# Sin la variable se pide el listado completo, como en las rondas antes/despues.
+P3_10_LIMITE = int(os.getenv("P3_10_LIMITE", "0"))
 
 
 def op(prefijo):
@@ -155,7 +158,12 @@ class InventarioVentasUser(HttpUser):
     @task
     def p3_10(self):
         estado = random.choice(["pendiente", "confirmada", "cancelada"])
-        self._llamar("GET", f"/api/ventas?estado={estado}", "[P3-10] GET /api/ventas?estado", (200,))
+        if P3_10_LIMITE:
+            offset = random.randrange(10) * P3_10_LIMITE
+            self._llamar("GET", f"/api/ventas?estado={estado}&limit={P3_10_LIMITE}&offset={offset}",
+                         "[P3-10] GET /api/ventas?estado", (200,))
+        else:
+            self._llamar("GET", f"/api/ventas?estado={estado}", "[P3-10] GET /api/ventas?estado", (200,))
 
     @tag("P3-11")
     @task

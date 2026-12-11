@@ -99,7 +99,7 @@ No hay transacción distribuida. La consistencia se consigue con estos mecanismo
 
 Las devoluciones siguen el mismo esquema en sentido inverso: `POST /api/ventas/{id}/devoluciones` llama a `POST /api/inventario/devoluciones`.
 
-La API completa está en [docs/api](../api/README.md). Sus 43 casos se verificaron contra el sistema desplegado.
+La API completa está en [docs/api](../api/README.md). Sus 49 casos se verificaron contra el sistema desplegado.
 
 ## 3. Escalado de Inventario (RNF05)
 
@@ -173,8 +173,9 @@ Medidos con las pruebas P3-01 a P3-15 sobre el sistema desplegado, todas por el 
    - *Resultado:* junto con el punto 1, crear venta (P3-09) baja su p95 de 370 a 64 ms y devolver (P3-13) de 150 a 64 ms.
 4. **Listado de ventas sin paginación.**
    - *Situación:* `GET /api/ventas?estado` devolvía miles de ventas y cargaba sus detalles con una consulta por venta (N+1).
-   - *Corrección:* con `selectinload` son 2 consultas por petición.
-   - *Resultado:* los errores de P3-10 bajan de 54,7 % a 2,2 %, pero la latencia sigue en ~5 s por el tamaño de la respuesta. Es el punto que sigue abierto (sección 7).
+   - *Corrección 1:* con `selectinload` son 2 consultas por petición. Los errores de P3-10 bajan de 54,7 % a 2,2 %, pero la latencia sigue en ~5 s por el tamaño de la respuesta.
+   - *Corrección 2:* paginación opcional con `limit` y `offset`, ordenada por `id` descendente. Sin `limit` devuelve todo como antes, así Alertas y Analítica, que suma un rango de fechas completo, no cambia (acordado con su responsable).
+   - *Resultado con páginas de 50:* P3-10 pasa a 0 % de errores, 39,5 RPS (antes 6,1) y media de 581 ms (antes 5,2 s).
 5. **Consulta de stock bajo carga.**
    - *Situación:* con una sola réplica, la CPU del pod se satura (~300m: un proceso Uvicorn no aprovecha más de un núcleo).
    - *Mitigación:* el HPA, con resultado de 97 a 283 RPS (sección 3).
@@ -188,7 +189,8 @@ Medidos con las pruebas P3-01 a P3-15 sobre el sistema desplegado, todas por el 
 | Prueba | Errores antes → después | RPS antes → después | p95 antes → después |
 | :--- | :--- | :--- | :--- |
 | P3-09 crear venta | 0 % → 0 % | 22,6 → 29,0 | 370 → 64 ms |
-| P3-10 listar ventas | 54,7 % → 2,2 % | 5,7 → 6,1 | 10 s → 9,1 s |
+| P3-10 listar ventas (completo) | 54,7 % → 2,2 % | 5,7 → 6,1 | 10 s → 9,1 s |
+| P3-10 listar ventas (páginas de 50) | 54,7 % → 0 % | 5,7 → 39,5 | 10 s → 1,7 s |
 | P3-14 devoluciones concurrentes | 100 % → 0 % | 2,3 → 56,7 | 10 s → 51 ms |
 | P3-15 integración Ventas → Inventario | 46,5 % → 0 % | 1,2 → 19,9 | 10 s → 1,8 s |
 
@@ -210,6 +212,6 @@ Medidos con las pruebas P3-01 a P3-15 sobre el sistema desplegado, todas por el 
 - **Cancelación:** guardar el `motivo` en la base de datos; hoy solo se devuelve en la respuesta.
 - **Arranque con varias réplicas:** si dos réplicas intentan crear las tablas a la vez al arrancar, una puede fallar. Productos y Compras ya lo resolvieron con reintentos; conviene aplicar lo mismo en Inventario y Ventas.
 - **Gateway (otro responsable):** en `develop`, `api-gateway/src/services/userService.js:241` tiene un error de sintaxis que impide arrancarlo, y el driver MySQL no acepta el login por defecto de MySQL 8 si la conexión no va cifrada. Para las pruebas de este documento se usó una copia corregida fuera del repositorio.
-- **Paginación de `GET /api/ventas`:** sigue tardando ~5 s con un histórico grande (punto 4 de la sección 5). La opción compatible es añadir `limit` y `offset` opcionales. No se cambió el comportamiento por defecto porque `alertas-analitica` (`clientes/ventas.py`) consume el listado completo de un rango de fechas; hay que acordarlo con su responsable.
+- **Índice para el listado de ventas:** con páginas, P3-10 tiene un p95 de 1,7 s porque cada página filtra y ordena sobre todo el histórico. Si sigue creciendo, conviene un índice `(estado, id)` en `venta`.
 - **Ventas a medio confirmar:** si un pod muere entre los descuentos y el cambio de estado por una causa ajena (nodo caído, falta de memoria), la venta queda `pendiente` con stock ya descontado. Como los descuentos son idempotentes por `operacion_id`, una tarea de reconciliación puede reintentar esas confirmaciones sin riesgo.
 - **Recursos mínimos del clúster:** con 2 CPU y 3 GiB, la prueba de carga tumbó etcd. El clúster debe iniciarse con `minikube start --cpus=4 --memory=4608`.

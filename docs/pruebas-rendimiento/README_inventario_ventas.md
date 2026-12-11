@@ -65,6 +65,12 @@ Para ejecutar solo algunos escenarios:
 SOLO="P3-10 P3-14" GATEWAY_URL=... ./docs/pruebas-rendimiento/ejecutar_p3.sh prueba
 ```
 
+Para medir P3-10 con paginación (páginas de 50 en lugar del listado completo):
+
+```bash
+SOLO="P3-10" P3_10_LIMITE=50 GATEWAY_URL=... ./docs/pruebas-rendimiento/ejecutar_p3.sh paginacion
+```
+
 Para comparar dos rondas:
 
 ```bash
@@ -203,7 +209,21 @@ Se comprobó en `information_schema.innodb_trx`: una transacción en `RUNNING` c
 - Los errores bajaron de 54,7 % a 2,2 %.
 - La latencia sigue alrededor de 5 s: el coste ahora está en serializar miles de ventas por respuesta. Con 40 peticiones simultáneas, ese trabajo de CPU deja sin turno al bucle de eventos (GIL de Python), y la sonda de vida volvió a fallar una vez. El reinicio ocurrió justo al empezar P3-11 y explica su único fallo y los 503 de su preparación.
 
-**Corrección pendiente:** paginar el listado (`limit`/`offset`). **No se aplicó por defecto** porque `alertas-analitica` (`clientes/ventas.py`) consume `GET /api/ventas` esperando el listado completo de un rango de fechas: limitar el resultado por defecto le recortaría los datos sin avisar. Hay que acordarlo con su responsable. La opción compatible es añadir `limit` y `offset` opcionales, que usarían la web y P3-10, y dejar Analítica igual.
+**Segunda corrección: paginación opcional (`limit` y `offset`), acordada con Salomé (Alertas y Analítica).**
+
+- *Por qué opcional:* `alertas-analitica` (`clientes/ventas.py`) suma unidades e ingresos de un rango de fechas completo. Si no se envía `limit`, se devuelve todo como antes y su cliente no cambia.
+- *Orden:* por `id` descendente (de la más reciente a la más antigua), estable entre páginas. A Analítica no le afecta el orden.
+- *Validación:* `limit` entre 1 y 500; fuera de rango responde 422. Se comprobó por el Gateway que la llamada de Analítica sin `limit` devuelve las mismas 3.912 ventas confirmadas que hay en la base.
+- *Imagen:* `cotton-ventas:1.2`.
+
+**Medición con páginas de 50** (ronda [`paginacion`](resultados/inventario-ventas/paginacion/resumen.md): solo P3-10, mismos 40 usuarios y 1 minuto, con `P3_10_LIMITE=50`):
+
+| P3-10 | Peticiones | Error % | RPS | Media (ms) | p95 (ms) | p99 (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Listado completo (`despues`) | 362 | 2,21 | 6,1 | 5.215 | 9.100 | 10.000 |
+| Página de 50 (`paginacion`) | 2.285 | **0,00** | **39,5** | **581** | **1.700** | **2.200** |
+
+Con páginas, P3-10 pasa a 0 % de errores, 6,5 veces más peticiones por segundo y una media 9 veces menor. El p95 de 1,7 s se debe a que todas las páginas filtran y ordenan sobre las mismas miles de ventas sin índice por `estado`; un índice `(estado, id)` es la siguiente mejora si el histórico sigue creciendo.
 
 ### H5. Una conexión HTTP nueva por cada llamada entre servicios (P3-09, P3-11 a P3-15)
 
@@ -225,9 +245,9 @@ Se comprobó en `information_schema.innodb_trx`: una transacción en `RUNNING` c
 
 | Criterio | Antes | Después |
 | :--- | :--- | :--- |
-| 0 % de errores | 12 de 15 escenarios | 13 de 15: P3-10 (2,2 %) y P3-11 (0,17 %, efecto de P3-10) |
+| 0 % de errores | 12 de 15 escenarios | 13 de 15: P3-10 (2,2 %) y P3-11 (0,17 %, efecto de P3-10). Con paginación, P3-10 llega a 0 % |
 | p95 < 500 ms en Inventario | 8 de 8 | 8 de 8 |
 | p95 < 2 s en confirmaciones | 2 de 3 | 3 de 3 |
 | Consistencia de datos | FALLO | OK |
 
-**Pendiente:** paginación de `GET /api/ventas` (H4), coordinada con Alertas y Analítica, y reconciliación de ventas a medio confirmar (riesgo residual de H3).
+**Pendiente:** reconciliación de ventas a medio confirmar (riesgo residual de H3) y, si el histórico sigue creciendo, un índice `(estado, id)` en `venta` (H4).
