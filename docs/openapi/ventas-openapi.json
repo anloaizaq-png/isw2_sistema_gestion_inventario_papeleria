@@ -12,7 +12,7 @@
           "ventas"
         ],
         "summary": "Listar Ventas",
-        "description": "Lista ventas con filtros opcionales estado, fecha_inicio, fecha_fin.",
+        "description": "Lista ventas con filtros opcionales estado, fecha_inicio, fecha_fin.\n\nPaginaci\u00f3n opcional con limit/offset. Si no se env\u00eda limit, devuelve todas las ventas del\nfiltro, como antes (lo usa Alertas y Anal\u00edtica para sumar un rango de fechas completo).\nOrden estable por id descendente: de la m\u00e1s reciente a la m\u00e1s antigua, sin empates entre p\u00e1ginas.",
         "operationId": "listar_ventas_api_ventas_get",
         "parameters": [
           {
@@ -70,6 +70,39 @@
               "title": "Fecha Fin"
             },
             "description": "Filtro opcional por fecha final"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 500,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional: m\u00e1ximo de ventas a devolver. Sin limit se devuelven todas las que cumplan los filtros",
+              "title": "Limit"
+            },
+            "description": "Opcional: m\u00e1ximo de ventas a devolver. Sin limit se devuelven todas las que cumplan los filtros"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Opcional: ventas a saltar antes de la primera devuelta (para paginar con limit)",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Opcional: ventas a saltar antes de la primera devuelta (para paginar con limit)"
           }
         ],
         "responses": {
@@ -411,7 +444,7 @@
           "health"
         ],
         "summary": "Health Check",
-        "description": "Endpoint para verificaci\u00f3n de salud HTTP del servicio.",
+        "description": "As\u00edncrono y sin E/S: se atiende en el bucle de eventos aunque todos los hilos del\nthreadpool est\u00e9n ocupados con peticiones lentas, as\u00ed las sondas de Kubernetes no\nmatan el pod por una saturaci\u00f3n pasajera.\n\nEndpoint para verificaci\u00f3n de salud HTTP del servicio.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {

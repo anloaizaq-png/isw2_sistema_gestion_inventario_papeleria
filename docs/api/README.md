@@ -8,7 +8,7 @@
 | [ventas.md](ventas.md) | Ventas, confirmación, cancelación y devoluciones de clientes |
 | [../openapi/inventario-openapi.json](../openapi/inventario-openapi.json) | Contrato OpenAPI 3.1 exportado del servicio en ejecución |
 | [../openapi/ventas-openapi.json](../openapi/ventas-openapi.json) | Contrato OpenAPI 3.1 exportado del servicio en ejecución |
-| [verificar_api.py](verificar_api.py) | Script que recorre los 43 casos de esta documentación contra el Gateway y comprueba cada código HTTP |
+| [verificar_api.py](verificar_api.py) | Script que recorre los 49 casos de esta documentación contra el Gateway y comprueba cada código HTTP (y, en la paginación de ventas, el contenido) |
 
 ## 1. Punto de acceso
 
@@ -113,4 +113,4 @@ Si se reintenta la misma operación (un timeout de red o un doble clic), el serv
 python3 -I docs/api/verificar_api.py --gateway "$GW"
 ```
 
-El script crea sus propias bodegas y ventas y usa los productos activos existentes. Si no hay, primero se cargan con `docs/escalado-inventario/preparar_datos.py`. Última ejecución: **43/43 pasos con el código esperado**.
+El script crea sus propias bodegas y ventas y usa los productos activos existentes. Si no hay, primero se cargan con `docs/escalado-inventario/preparar_datos.py`. Última ejecución: **49/49 pasos con el código esperado**.

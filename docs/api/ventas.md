@@ -41,8 +41,14 @@ Prefijo: `/api/ventas` · Servicio interno: `ventas-service:8080` · Acceso: `$G
 | `estado` | string | opcional: `pendiente`, `confirmada` o `cancelada` |
 | `fecha_inicio` | datetime | opcional, incluida (`2026-12-01T00:00:00`) |
 | `fecha_fin` | datetime | opcional, incluida |
+| `limit` | int | opcional, 1–500: máximo de ventas a devolver. **Sin `limit` devuelve todas** las que cumplan los filtros |
+| `offset` | int | opcional, ≥ 0 (por defecto 0): ventas a saltar; se usa junto con `limit` para paginar |
 
-Devuelve una lista de ventas con el mismo formato que `GET /{id}`, de la más reciente a la más antigua.
+Devuelve una lista de ventas con el mismo formato que `GET /{id}`, ordenada por `id` descendente (de la más reciente a la más antigua). El orden es estable, así que páginas consecutivas no repiten ni saltan ventas.
+
+- **Paginar:** `?estado=pendiente&limit=50&offset=0`, luego `offset=50`, `offset=100`… hasta recibir una lista con menos de `limit` elementos.
+- **Sin paginar:** si no se envía `limit` se devuelve el listado completo, como antes. Alertas y Analítica lo usa así para sumar un rango de fechas.
+- `limit` fuera de 1–500 u `offset` negativo responden **422**.
 
 ### `POST /api/ventas`
 

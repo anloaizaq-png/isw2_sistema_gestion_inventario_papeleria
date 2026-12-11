@@ -52,6 +52,12 @@ class Cliente:
                               "codigo": codigo, "esperado": esperado, "respuesta": resp})
         return resp
 
+    def comprobar(self, paso, condicion):
+        """Comprobación sobre el contenido de respuestas anteriores (no hace petición)."""
+        self.fallos += 0 if condicion else 1
+        print(f"[{'OK ' if condicion else 'FALLO'}] contenido  - {paso}")
+        self.registro.append({"paso": paso, "comprobacion": True, "ok": bool(condicion)})
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -138,7 +144,18 @@ def main():
             {"operacion_id": f"doc-dev-canc-{sufijo}", "detalles": [{"detalle_venta_id": v2['detalles'][0]['id'], "cantidad": 1}]}, 409)
     v3 = c.pedir("Crear venta sin stock", "POST", "/api/ventas", {"bodega_id": b1, "detalles": [{"producto_id": p2, "cantidad": 500}]}, 201)
     c.pedir("Confirmar sin stock suficiente", "POST", f"/api/ventas/{v3['id']}/confirmacion", {"operacion_id": f"doc-conf-sin-{sufijo}"}, 409)
-    c.pedir("Listar ventas pendientes", "GET", "/api/ventas?estado=pendiente")
+    todas = c.pedir("Listar ventas pendientes", "GET", "/api/ventas?estado=pendiente")
+
+    # Paginación opcional: sin limit se devuelve todo (compatibilidad con Analítica)
+    pag1 = c.pedir("Listar ventas pendientes, página 1", "GET", "/api/ventas?estado=pendiente&limit=2&offset=0")
+    pag2 = c.pedir("Listar ventas pendientes, página 2", "GET", "/api/ventas?estado=pendiente&limit=2&offset=2")
+    ids = [v["id"] for v in todas]
+    c.comprobar("Sin limit: todas las pendientes, de la más reciente a la más antigua",
+                len(ids) >= 2 and ids == sorted(ids, reverse=True) and v3["id"] in ids)
+    c.comprobar("Con limit/offset: páginas consecutivas del mismo listado",
+                [v["id"] for v in pag1] == ids[0:2] and [v["id"] for v in pag2] == ids[2:4])
+    c.pedir("Listar ventas con limit=0", "GET", "/api/ventas?limit=0", esperado=422)
+    c.pedir("Listar ventas con limit=501", "GET", "/api/ventas?limit=501", esperado=422)
 
     if args.salida:
         with open(args.salida, "w") as f:
