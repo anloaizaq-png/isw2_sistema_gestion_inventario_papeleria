@@ -11,9 +11,11 @@ Las fechas se manejan en UTC.
 """
 
 import math
+import time
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
+import pymysql
 from flask import Blueprint, abort, jsonify, request
 
 from clientes.inventario import stock_agrupado
@@ -30,6 +32,12 @@ MARGEN_PROXIMOS = Decimal("1.25")
 # Límites de la clasificación ABC (porcentaje acumulado de ingresos)
 LIMITE_A = Decimal("80")
 LIMITE_B = Decimal("95")
+
+# Reintentos al guardar la clasificación ABC (optimización de la Entrega 4, prueba A11):
+# con muchos usuarios a la vez, MySQL puede cancelar un guardado por interbloqueo (1213)
+# o por espera de bloqueo (1205) y pide reintentar la transacción.
+REINTENTOS_BLOQUEO = 3
+CODIGOS_REINTENTO = (1213, 1205)
 
 
 def _hoy():
@@ -89,6 +97,40 @@ def _calcular_rotacion(ventas, stock_por_producto, productos):
     return filas
 
 
+def _guardar_clasificacion(filas, periodo):
+    """Guarda la clasificación y el resumen de ventas del período en una transacción.
+
+    Si MySQL la cancela por interbloqueo o espera de bloqueo, se reintenta hasta
+    REINTENTOS_BLOQUEO veces; cualquier otro error se propaga como antes.
+    """
+    for intento in range(1, REINTENTOS_BLOQUEO + 1):
+        try:
+            with transaccion() as cursor:
+                for producto_id, categoria, nivel, indice, unidades, ingresos in filas:
+                    cursor.execute(
+                        "INSERT INTO clasificacion_producto (producto_id, categoria_abc, "
+                        "nivel_rotacion, indice_rotacion, periodo_calculo) "
+                        "VALUES (%s, %s, %s, %s, %s) "
+                        "ON DUPLICATE KEY UPDATE categoria_abc = VALUES(categoria_abc), "
+                        "nivel_rotacion = VALUES(nivel_rotacion), "
+                        "indice_rotacion = VALUES(indice_rotacion)",
+                        (producto_id, categoria, nivel, indice, periodo),
+                    )
+                    cursor.execute(
+                        "INSERT INTO resumen_ventas_producto (producto_id, periodo, "
+                        "unidades_vendidas, ingresos) VALUES (%s, %s, %s, %s) "
+                        "ON DUPLICATE KEY UPDATE unidades_vendidas = VALUES(unidades_vendidas), "
+                        "ingresos = VALUES(ingresos)",
+                        (producto_id, periodo, unidades, ingresos),
+                    )
+            return
+        except pymysql.err.OperationalError as error:
+            codigo = error.args[0] if error.args else None
+            if codigo not in CODIGOS_REINTENTO or intento == REINTENTOS_BLOQUEO:
+                raise
+            time.sleep(0.05 * intento)
+
+
 @bp.get("/rotacion")
 def rotacion():
     desde = _leer_fecha("desde")
@@ -138,43 +180,32 @@ def clasificacion_abc():
     total = sum((ventas.get(p, {}).get("ingresos", Decimal("0")) for p in productos), Decimal("0"))
 
     resultado = []
+    filas = []
     acumulado = Decimal("0")
-    with transaccion() as cursor:
-        for producto_id in ordenados:
-            datos = ventas.get(producto_id, {})
-            ingresos = datos.get("ingresos", Decimal("0"))
-            porcentaje_previo = acumulado * 100 / total if total > 0 else Decimal("100")
-            if ingresos <= 0:
-                categoria = "C"
-            elif porcentaje_previo < LIMITE_A:
-                categoria = "A"
-            elif porcentaje_previo < LIMITE_B:
-                categoria = "B"
-            else:
-                categoria = "C"
-            acumulado += ingresos
+    for producto_id in ordenados:
+        datos = ventas.get(producto_id, {})
+        ingresos = datos.get("ingresos", Decimal("0"))
+        porcentaje_previo = acumulado * 100 / total if total > 0 else Decimal("100")
+        if ingresos <= 0:
+            categoria = "C"
+        elif porcentaje_previo < LIMITE_A:
+            categoria = "A"
+        elif porcentaje_previo < LIMITE_B:
+            categoria = "B"
+        else:
+            categoria = "C"
+        acumulado += ingresos
 
-            rot = rotaciones[producto_id]
-            cursor.execute(
-                "INSERT INTO clasificacion_producto (producto_id, categoria_abc, "
-                "nivel_rotacion, indice_rotacion, periodo_calculo) "
-                "VALUES (%s, %s, %s, %s, %s) "
-                "ON DUPLICATE KEY UPDATE categoria_abc = VALUES(categoria_abc), "
-                "nivel_rotacion = VALUES(nivel_rotacion), "
-                "indice_rotacion = VALUES(indice_rotacion)",
-                (producto_id, categoria, rot["nivel"], rot["indice_rotacion"], periodo),
-            )
-            cursor.execute(
-                "INSERT INTO resumen_ventas_producto (producto_id, periodo, "
-                "unidades_vendidas, ingresos) VALUES (%s, %s, %s, %s) "
-                "ON DUPLICATE KEY UPDATE unidades_vendidas = VALUES(unidades_vendidas), "
-                "ingresos = VALUES(ingresos)",
-                (producto_id, periodo, datos.get("unidades", 0), ingresos),
-            )
-            resultado.append(
-                {"producto_id": producto_id, "categoria": categoria, "periodo_calculo": periodo}
-            )
+        rot = rotaciones[producto_id]
+        filas.append(
+            (producto_id, categoria, rot["nivel"], rot["indice_rotacion"],
+             datos.get("unidades", 0), ingresos)
+        )
+        resultado.append(
+            {"producto_id": producto_id, "categoria": categoria, "periodo_calculo": periodo}
+        )
 
+    _guardar_clasificacion(filas, periodo)
     return jsonify(resultado)
 
 
