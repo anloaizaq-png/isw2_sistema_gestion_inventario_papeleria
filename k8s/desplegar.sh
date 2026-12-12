@@ -29,7 +29,7 @@ TODOS=(productos inventario ventas compras analitica gateway)
 # (función con case en lugar de arreglos asociativos: compatible con el bash 3.2 de macOS)
 imagen_y_codigo() {
   case "$1" in
-    gateway)    echo "cotton-gateway:1.3 api-gateway" ;;
+    gateway)    echo "cotton-gateway:1.4 api-gateway" ;;
     productos)  echo "cotton-productos:1.1 productos" ;;
     inventario) echo "cotton-inventario:1.0 inventario" ;;
     ventas)     echo "cotton-ventas:1.0 ventas-pedidos" ;;

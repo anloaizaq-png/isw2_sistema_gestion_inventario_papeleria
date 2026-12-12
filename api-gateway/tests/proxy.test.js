@@ -98,7 +98,19 @@ function runProxyTests() {
   assert.strictEqual(upstream['x-user-email'], 'operador@cottoncloud.com');
   assert.strictEqual(upstream['x-user-roles'], 'OPERADOR_INVENTARIO');
   assert.strictEqual(upstream['x-user-permissions'], 'inventario:escribir,inventario:leer');
-  assert.strictEqual(upstream['x-request-id'], 'req-gateway-uuid', 'X-Request-Id lo genera el Gateway');
+  assert.strictEqual(upstream['x-request-id'], 'req-gateway-uuid', 'X-Request-Id lo fija el Gateway');
+
+  // X-Request-Id del cliente: se conserva si es un UUID, se reemplaza si no lo es
+  const { getRequestId } = require('../src/utils/http');
+  const uuidCliente = '3f2b8c1e-9a4d-4e7f-8b21-5c6d7e8f9a0b';
+  assert.strictEqual(getRequestId({ headers: { 'x-request-id': uuidCliente } }), uuidCliente, 'UUID del cliente se conserva');
+  for (const malo of ['id-del-cliente', 'abc\ninyectado', '', 'x'.repeat(200)]) {
+    const generado = getRequestId({ headers: { 'x-request-id': malo } });
+    assert.notStrictEqual(generado, malo, `"${malo.slice(0, 20)}" no debe aceptarse`);
+    assert.match(generado, /^[0-9a-f-]{36}$/, 'Se genera un UUID nuevo');
+  }
+  const req = { headers: {} };
+  assert.strictEqual(getRequestId(req), getRequestId(req), 'Se calcula una sola vez por petición');
   assert.strictEqual(upstream['x-user-cualquiera'], undefined, 'Se descartan cabeceras X-User-* desconocidas');
   assert.strictEqual(upstream['authorization'], undefined, 'El JWT no se reenvía al servicio');
   assert.strictEqual(upstream['cookie'], undefined);
