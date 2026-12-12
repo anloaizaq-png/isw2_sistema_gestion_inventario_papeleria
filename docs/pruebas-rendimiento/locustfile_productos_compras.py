@@ -6,23 +6,81 @@ Los 15 escenarios corresponden a la Tabla 21 del documento de la Entrega 2.
 Cada escenario se ejecuta por separado con --tags (ver README_productos_compras.md).
 
 Variables de entorno (opcionales):
-  PRODUCTOS_HOST  URL base de Productos  (por defecto http://localhost:8080, el API Gateway)
-  COMPRAS_HOST    URL base de Compras    (por defecto http://localhost:8080, el API Gateway)
-  BODEGA_ID       Bodega de Inventario usada en las recepciones (por defecto 1)
+  GATEWAY_URL     URL del API Gateway (por defecto http://localhost:8080).
+                  En Minikube: http://$(minikube ip):30080
+  PRODUCTOS_HOST  URL base de Productos  (por defecto GATEWAY_URL)
+  COMPRAS_HOST    URL base de Compras    (por defecto GATEWAY_URL)
+  TEST_CORREO     Usuario para iniciar sesión en el Gateway (por defecto el administrador inicial)
+  TEST_PASSWORD   Su contraseña
+  BODEGA_ID       Bodega de Inventario usada en las recepciones. Si no se indica, se usa la
+                  primera bodega activa y, si no hay ninguna, se crea "Bodega principal".
+  TIEMPO_MAXIMO   Segundos máximos de espera por respuesta (por defecto 10); si se superan, es error.
+  FORMA           estres (PC-09, escalones de usuarios) o pico (PC-15). Ver el final del archivo.
+  SEG_ESCALON     Duración de cada escalón o fase base en segundos (por defecto 120).
+  RESULTADO_FASES Archivo CSV con los resultados por escalón o fase.
+
+Las peticiones llevan el token JWT del Gateway (Authorization: Bearer ...). El token se pide una
+vez al iniciar y se renueva cada 10 minutos (dura 15). Si se apunta directo a un servicio, el
+token se ignora.
 
 Antes de iniciar, el test crea (si no existen) unos datos de prueba con prefijo PERF.
 """
+import functools
 import os
 import random
+import time
 import uuid
 from decimal import Decimal
 
 import requests
 from locust import HttpUser, between, events, tag, task
 
-PRODUCTOS_HOST = os.getenv("PRODUCTOS_HOST", "http://localhost:8080")
-COMPRAS_HOST = os.getenv("COMPRAS_HOST", "http://localhost:8080")
-BODEGA_ID = int(os.getenv("BODEGA_ID", "1"))
+GATEWAY_URL = os.getenv("GATEWAY_URL", "http://localhost:8080").rstrip("/")
+PRODUCTOS_HOST = os.getenv("PRODUCTOS_HOST", GATEWAY_URL)
+COMPRAS_HOST = os.getenv("COMPRAS_HOST", GATEWAY_URL)
+TEST_CORREO = os.getenv("TEST_CORREO", "admin@cottoncloud.com")
+TEST_PASSWORD = os.getenv("TEST_PASSWORD", "Admin1234*")
+BODEGA_ID = int(os.getenv("BODEGA_ID", "0")) or None
+# Tiempo máximo de espera por respuesta. Sin él, una petición que nunca responde no se
+# cuenta en ninguna parte; con él, cuenta como error (como lo vería un usuario real).
+TIEMPO_MAXIMO = float(os.getenv("TIEMPO_MAXIMO", "10"))
+
+
+# ---------------------------------------------------------------------------
+# Token del API Gateway
+# ---------------------------------------------------------------------------
+class TokenGateway(requests.auth.AuthBase):
+    """Agrega 'Authorization: Bearer <token>' a cada petición.
+    Todos los usuarios simulados comparten un solo token, para medir los endpoints y no el login."""
+
+    RENOVAR_CADA = 600  # segundos (el access token dura 15 minutos)
+
+    def __init__(self):
+        self.token = None
+        self.obtenido = 0.0
+
+    def _renovar(self):
+        self.obtenido = time.time()
+        try:
+            r = requests.post(
+                f"{GATEWAY_URL}/api/auth/login",
+                json={"correo": TEST_CORREO, "password": TEST_PASSWORD},
+                timeout=10,
+            )
+            r.raise_for_status()
+            self.token = r.json()["data"]["accessToken"]
+        except Exception as exc:  # noqa: BLE001
+            print(f"[ADVERTENCIA] No se pudo iniciar sesión en {GATEWAY_URL}: {exc}")
+
+    def __call__(self, peticion):
+        if self.token is None or time.time() - self.obtenido > self.RENOVAR_CADA:
+            self._renovar()
+        if self.token:
+            peticion.headers["Authorization"] = f"Bearer {self.token}"
+        return peticion
+
+
+TOKEN = TokenGateway()
 
 NIT_REPETIDO = "800000001-1"
 CODIGO_PUT = "PERF-PUT"
@@ -35,17 +93,41 @@ DATOS = {"categoria": None, "productos": [], "producto_put": None, "proveedores"
 # Preparación de datos de prueba (idempotente)
 # ---------------------------------------------------------------------------
 def _post(url, cuerpo):
-    return requests.post(url, json=cuerpo, timeout=10)
+    return requests.post(url, json=cuerpo, auth=TOKEN, timeout=10)
+
+
+def _get(url, params=None):
+    return requests.get(url, params=params, auth=TOKEN, timeout=10)
+
+
+def _preparar_bodega():
+    """PC-14 necesita una bodega en Inventario para registrar las entradas."""
+    global BODEGA_ID
+    if BODEGA_ID is not None:
+        return
+    try:
+        activas = [b["id"] for b in _get(f"{GATEWAY_URL}/api/inventario/bodegas").json() if b.get("activa")]
+        if not activas:
+            r = _post(
+                f"{GATEWAY_URL}/api/inventario/bodegas",
+                {"nombre": "Bodega principal", "ubicacion": "Sede principal", "activa": True},
+            )
+            activas = [r.json()["id"]]
+        BODEGA_ID = activas[0]
+    except Exception as exc:  # noqa: BLE001
+        BODEGA_ID = 1
+        print(f"[ADVERTENCIA] No se pudo consultar ni crear la bodega; se usará la 1: {exc}")
 
 
 @events.test_start.add_listener
 def preparar_datos(environment, **kwargs):
+    _preparar_bodega()
     try:
         # Categoría
         r = _post(f"{PRODUCTOS_HOST}/api/productos/categorias", {"nombre": "PERF-Categoria"})
         if r.status_code != 201:
             lista = _elementos(
-                requests.get(f"{PRODUCTOS_HOST}/api/productos/categorias", params={"limit": 100}, timeout=10).json()
+                _get(f"{PRODUCTOS_HOST}/api/productos/categorias", {"limit": 100}).json()
             )
             DATOS["categoria"] = next(c["id"] for c in lista if c["nombre"] == "PERF-Categoria")
         else:
@@ -65,9 +147,7 @@ def preparar_datos(environment, **kwargs):
                     "precio_venta": 1500.00,
                 },
             )
-        encontrados = requests.get(
-            f"{PRODUCTOS_HOST}/api/productos/buscar", params={"marca": "PERF", "limit": 100}, timeout=10
-        ).json()
+        encontrados = _get(f"{PRODUCTOS_HOST}/api/productos/buscar", {"marca": "PERF", "limit": 100}).json()
         DATOS["productos"] = [p["id"] for p in encontrados if p["estado"] == "activo" and p["codigo"] != CODIGO_PUT]
         DATOS["producto_put"] = next(p["id"] for p in encontrados if p["codigo"] == CODIGO_PUT)
 
@@ -78,14 +158,13 @@ def preparar_datos(environment, **kwargs):
                 {"nombre": f"PERF Proveedor {i}", "nit": f"80000000{i}-1"},
             )
         provs = _elementos(
-            requests.get(
-                f"{COMPRAS_HOST}/api/compras/proveedores",
-                params={"nombre": "PERF", "estado": "activo", "limit": 100},
-                timeout=10,
-            ).json()
+            _get(f"{COMPRAS_HOST}/api/compras/proveedores", {"nombre": "PERF", "estado": "activo", "limit": 100}).json()
         )
         DATOS["proveedores"] = [p["id"] for p in provs]
-        print(f"[datos de prueba] productos={len(DATOS['productos'])} proveedores={len(DATOS['proveedores'])}")
+        print(
+            f"[datos de prueba] productos={len(DATOS['productos'])} "
+            f"proveedores={len(DATOS['proveedores'])} bodega={BODEGA_ID}"
+        )
     except Exception as exc:  # noqa: BLE001
         print(f"[ADVERTENCIA] No se pudieron preparar los datos de prueba: {exc}")
 
@@ -125,6 +204,10 @@ def _id_proveedor():
 class ProductosUser(HttpUser):
     host = PRODUCTOS_HOST
     wait_time = between(0.1, 0.5)
+
+    def on_start(self):
+        self.client.auth = TOKEN
+        self.client.request = functools.partial(self.client.request, timeout=TIEMPO_MAXIMO)
 
     @tag("PC-01")
     @task
@@ -316,6 +399,10 @@ class ComprasUser(HttpUser):
     host = COMPRAS_HOST
     wait_time = between(0.1, 0.5)
 
+    def on_start(self):
+        self.client.auth = TOKEN
+        self.client.request = functools.partial(self.client.request, timeout=TIEMPO_MAXIMO)
+
     def _crear_orden(self, cantidad=2, nombre="[PC-14] (preparación) POST /ordenes-compra"):
         r = self.client.post(
             "/api/compras/ordenes-compra",
@@ -445,3 +532,125 @@ class ComprasUser(HttpUser):
             "/api/compras/proveedores", name="[PC-15] GET /api/compras/proveedores", catch_response=True
         ) as r:
             _verificar(r, (200, 429, 503))
+
+
+# ---------------------------------------------------------------------------
+# Formas de carga para estrés por escalones (PC-09) y pico continuo (PC-15)
+#
+# Se activan con la variable FORMA:
+#   FORMA=estres  10, 25, 50, 75, 100, 150, 200 y 300 usuarios (SEG_ESCALON s cada uno)
+#                 y al final 10 usuarios para comprobar la recuperación.
+#   FORMA=pico    10 usuarios (base) -> 200 de golpe -> 10 usuarios (recuperación).
+# Sin FORMA, Locust usa --users y --spawn-rate como siempre.
+#
+# Locust solo entrega promedios de toda la ejecución; para encontrar el punto de quiebre
+# se mide cada escalón por separado (se descartan los primeros ESTABILIZACION segundos
+# de cada uno, mientras arrancan los usuarios) y se escribe en RESULTADO_FASES (CSV).
+# Criterio de RNF06: un escalón cumple si p95 <= 2000 ms y errores <= 1 %.
+# Se cuentan como error las excepciones, los 5xx y los 429.
+# ---------------------------------------------------------------------------
+import csv  # noqa: E402
+
+from locust import LoadTestShape  # noqa: E402
+
+FORMA = os.getenv("FORMA", "").strip().lower()
+SEG_ESCALON = int(os.getenv("SEG_ESCALON", "120"))
+ESTABILIZACION = int(os.getenv("ESTABILIZACION", "15"))
+RESULTADO_FASES = os.getenv("RESULTADO_FASES", f"fases_{FORMA or 'sin_forma'}.csv")
+ESCALONES_ESTRES = [10, 25, 50, 75, 100, 150, 200, 300]
+P95_MAXIMO_MS = 2000
+ERRORES_MAXIMOS = 1.0  # porcentaje
+
+
+def _fases():
+    """(nombre, usuarios, duración en segundos, usuarios que arrancan o se detienen por segundo)"""
+    if FORMA == "estres":
+        fases = [(f"{u} usuarios", u, SEG_ESCALON, 10) for u in ESCALONES_ESTRES]
+        fases.append(("recuperacion (10 usuarios)", 10, SEG_ESCALON, 50))
+        return fases
+    if FORMA == "pico":
+        return [
+            ("base (10 usuarios)", 10, SEG_ESCALON, 10),
+            ("pico (200 usuarios)", 200, SEG_ESCALON // 2, 200),
+            ("recuperacion (10 usuarios)", 10, SEG_ESCALON * 3 // 2, 200),
+        ]
+    return []
+
+
+FASES = _fases()
+MEDICIONES = {i: [] for i in range(len(FASES))}  # índice de fase -> [(ms, es_error)]
+INICIO = {"t": None}
+
+
+def _fase_actual(transcurrido):
+    """Devuelve (índice de la fase, segundos desde que empezó la fase) o (None, None)."""
+    acumulado = 0
+    for i, (_, _, duracion, _) in enumerate(FASES):
+        if transcurrido < acumulado + duracion:
+            return i, transcurrido - acumulado
+        acumulado += duracion
+    return None, None
+
+
+if FASES:
+
+    class FormaDeCarga(LoadTestShape):
+        def tick(self):
+            if INICIO["t"] is None:
+                INICIO["t"] = time.time()
+            i, _ = _fase_actual(self.get_run_time())
+            if i is None:
+                return None  # fin de la prueba
+            _, usuarios, _, tasa = FASES[i]
+            return usuarios, tasa
+
+    @events.request.add_listener
+    def medir_por_fase(response_time, exception, response=None, **kwargs):
+        if INICIO["t"] is None:
+            return
+        i, en_fase = _fase_actual(time.time() - INICIO["t"])
+        if i is None or en_fase < ESTABILIZACION:
+            return
+        codigo = getattr(response, "status_code", 0) or 0
+        MEDICIONES[i].append((response_time, exception is not None or codigo >= 500 or codigo == 429))
+
+    @events.test_stop.add_listener
+    def resumir_fases(environment, **kwargs):
+        filas = []
+        for i, (nombre, usuarios, duracion, _) in enumerate(FASES):
+            datos = sorted(ms for ms, _ in MEDICIONES[i])
+            n = len(datos)
+            errores = sum(1 for _, e in MEDICIONES[i] if e)
+            segundos = max(duracion - ESTABILIZACION, 1)
+
+            def percentil(p):
+                return round(datos[min(n - 1, int(p * n))]) if n else 0
+
+            p95 = percentil(0.95)
+            pct_errores = round(100 * errores / n, 2) if n else 0.0
+            filas.append({
+                "fase": nombre,
+                "usuarios": usuarios,
+                "peticiones": n,
+                "rps": round(n / segundos, 1),
+                "media_ms": round(sum(datos) / n) if n else 0,
+                "p95_ms": p95,
+                "p99_ms": percentil(0.99),
+                "errores_pct": pct_errores,
+                "cumple_rnf06": "si" if n and p95 <= P95_MAXIMO_MS and pct_errores <= ERRORES_MAXIMOS else "no",
+            })
+        with open(RESULTADO_FASES, "w", newline="", encoding="utf-8") as archivo:
+            escritor = csv.DictWriter(archivo, fieldnames=list(filas[0].keys()))
+            escritor.writeheader()
+            escritor.writerows(filas)
+        print(f"\n[fases] {FORMA}: resultados por fase en {RESULTADO_FASES}")
+        for f in filas:
+            print("  {fase:<28} rps={rps:<7} media={media_ms:<6} p95={p95_ms:<6} errores={errores_pct}% cumple={cumple_rnf06}".format(**f))
+        if FORMA == "estres":
+            # Punto de quiebre: último escalón de la subida que cumple, antes del primero que no cumple
+            ultimo = None
+            for f in filas[:-1]:
+                if f["cumple_rnf06"] != "si":
+                    break
+                ultimo = f["usuarios"]
+            print(f"  Último escalón que cumple RNF06 sin interrupción: {ultimo if ultimo else 'ninguno'} usuarios")
