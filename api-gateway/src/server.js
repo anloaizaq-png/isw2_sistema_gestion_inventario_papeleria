@@ -4,7 +4,7 @@ const http = require('http');
 const config = require('./config');
 const { closePool } = require('./db/connection');
 const { initDatabase } = require('./db/initDb');
-const { dispatch } = require('./router');
+const { dispatch, readiness } = require('./router');
 const { sendError } = require('./utils/http');
 
 /**
@@ -26,10 +26,15 @@ async function startServer() {
     });
   });
 
-  // Intentar inicialización de la BD en segundo plano (reintenta hasta conectar con MySQL)
-  initDatabase().catch(err => {
-    console.warn(`[SERVER] Inicialización de BD diferida o en espera: ${err.message}`);
-  });
+  // Inicialización de la BD en segundo plano (reintenta hasta conectar con MySQL).
+  // Si no se logra, el proceso termina para que Docker o Kubernetes lo reinicien,
+  // en lugar de quedar atendiendo peticiones sin esquema.
+  initDatabase()
+    .then(() => { readiness.dbReady = true; })
+    .catch(err => {
+      console.error(`[SERVER] No fue posible inicializar la base de datos identidad: ${err.message}`);
+      process.exit(1);
+    });
 
   server.listen(config.port, '0.0.0.0', () => {
     console.log(`[GATEWAY] gateway-service escuchando en el puerto ${config.port} (Modo: ${config.env})`);

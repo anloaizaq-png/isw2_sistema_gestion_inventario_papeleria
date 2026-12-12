@@ -40,12 +40,14 @@ Se mantiene la forma de los ejemplos de clase: un `deployment.yaml` y un `servic
 - **Secretos:** los `secret.yaml` contienen solo los valores de desarrollo que ya están en `.env.example`, porque el repositorio es público.
 - **Imágenes:** `cotton-<componente>:<versión>`, construidas dentro de Minikube por `desplegar.sh` con `minikube image build`, que funciona sea cual sea el motor del clúster (Docker o containerd). Al cambiar el código se sube la versión en el `deployment.yaml` y en `desplegar.sh`.
 - **Recursos:** cada microservicio pide `100m` de CPU y `128Mi` de memoria, con límite de `500m` y `384Mi`. Cada MySQL pide `256Mi` con límite de `768Mi`.
-- **Sondas:** `readinessProbe` y `livenessProbe` sobre `GET /health` en los microservicios y `mysqladmin ping` en las bases.
+- **Sondas:** `readinessProbe` y `livenessProbe` sobre `GET /health` en los microservicios y `mysqladmin ping` en las bases. El Gateway usa `GET /health/ready` como readiness: responde `503` hasta que la base `identidad` tiene su esquema y su seed, y si no logra conectarse con ella el contenedor termina y Kubernetes lo reinicia.
 
 ## 3. Redes y acceso
 
 - Solo `gateway-service` es `NodePort` (puerto **30080**): es el único punto de entrada externo (RNF09).
 - Los demás microservicios y todas las bases son `ClusterIP`: solo se alcanzan desde dentro del clúster, por su nombre (DNS de Kubernetes).
+- El Gateway valida el JWT y el permiso de cada petición y reenvía la identidad en `X-User-Id`, `X-User-Email`, `X-User-Roles`, `X-User-Permissions` y `X-Request-Id`. Los servicios internos confían en esas cabeceras porque no son alcanzables desde fuera del clúster.
+- Al terminar, `desplegar.sh` comprueba que `gateway-service` sea el único Service no `ClusterIP`, que use el NodePort 30080 y que responda `/health/ready` y el login del administrador.
 
 ## 4. Volúmenes
 
@@ -58,6 +60,10 @@ La base de Analítica carga `alertas-analitica/db/schema.sql` al crearse, igual 
 - `productos/hpa.yaml`: entre 2 y 5 réplicas de Productos cuando el uso de CPU supera el 60 % de lo solicitado. Requiere `minikube addons enable metrics-server`, que `desplegar.sh` ya ejecuta.
 - Para escalar otro servicio se copia ese archivo y se cambian el nombre del Deployment y los límites. Ejemplo manual: `kubectl scale deployment/inventario-service --replicas=3 -n cotton-cloud-paper`.
 
-## 6. Qué debe revisar cada responsable
+## 6. Componentes sin manifiestos
+
+`desplegar.sh` despliega solo los componentes que tienen `k8s/<componente>/deployment.yaml` y avisa de los que faltan. Mientras falte uno, el Gateway responde `503 ServiceUnavailable` en sus rutas sin afectar al resto.
+
+## 7. Qué debe revisar cada responsable
 
 Los manifiestos de los seis componentes siguen esta plantilla, con las variables tomadas de `docker-compose.yml`. Cada responsable verifica los de su carpeta y los ajusta si su servicio necesita algo distinto (por ejemplo, otro escalado o más memoria). Si cambia una variable, debe cambiarla también en `docker-compose.yml`.

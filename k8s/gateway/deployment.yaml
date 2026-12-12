@@ -1,0 +1,74 @@
+# Componente: gateway | Responsable: Wendy | Plantilla común: k8s/README.md
+# API Gateway con el módulo interno de Autenticación, Usuarios y Roles.
+# Al arrancar crea las tablas de `identidad` y ejecuta el seed (roles, permisos y administrador).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: gateway-service
+    componente: gateway
+    sistema: cotton-cloud-paper
+spec:
+  # Una réplica: el control de intentos de login y recuperación se guarda en memoria del proceso;
+  # con varias réplicas cada una llevaría su propio conteo.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway-service
+  template:
+    metadata:
+      labels:
+        app: gateway-service
+        componente: gateway
+        sistema: cotton-cloud-paper
+    spec:
+      containers:
+        - name: gateway
+          image: cotton-gateway:1.1          # imagen local construida dentro de Minikube (desplegar.sh)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: gateway-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secret
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secret
+                  key: JWT_SECRET
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secret
+                  key: ADMIN_PASSWORD
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"
+          # Recibe tráfico solo cuando la BD identidad está inicializada (RNF18)
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # Si deja de responder, Kubernetes reinicia el contenedor
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3

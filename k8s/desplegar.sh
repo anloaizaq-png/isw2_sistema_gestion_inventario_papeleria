@@ -20,10 +20,36 @@ if [ "${1:-}" = "--sin-construir" ]; then
   CONSTRUIR=false
 fi
 
-# Componentes en orden de arranque (carpetas dentro de k8s/)
-COMPONENTES=(productos inventario ventas compras analitica gateway)
+# Componentes en orden de arranque (carpetas dentro de k8s/). El Gateway va al final:
+# es el único punto de entrada y enruta hacia los demás.
+TODOS=(productos inventario ventas compras analitica gateway)
+
+# Imagen y carpeta de código de cada componente (al cambiar el código se sube la versión
+# aquí y en el deployment.yaml del componente)
+# (función con case en lugar de arreglos asociativos: compatible con el bash 3.2 de macOS)
+imagen_y_codigo() {
+  case "$1" in
+    gateway)    echo "cotton-gateway:1.1 api-gateway" ;;
+    productos)  echo "cotton-productos:1.1 productos" ;;
+    inventario) echo "cotton-inventario:1.0 inventario" ;;
+    ventas)     echo "cotton-ventas:1.0 ventas-pedidos" ;;
+    compras)    echo "cotton-compras:1.1 proveedores-compras" ;;
+    analitica)  echo "cotton-analitica:1.0 alertas-analitica" ;;
+  esac
+}
 
 paso() { echo; echo "==> $*"; }
+
+# Solo se despliegan los componentes que ya tienen manifiestos en k8s/<componente>/.
+# Mientras falte alguno, el Gateway responde 503 en sus rutas.
+COMPONENTES=()
+for c in "${TODOS[@]}"; do
+  if [ -f "k8s/$c/deployment.yaml" ]; then
+    COMPONENTES+=("$c")
+  else
+    echo "AVISO: k8s/$c/ no tiene manifiestos todavía; se omite ese componente."
+  fi
+done
 
 # 1. Minikube en ejecución
 paso "Verificando Minikube"
@@ -42,12 +68,10 @@ minikube addons enable metrics-server
 #    motor del clúster (Docker o containerd), sin configurar nada más.
 if [ "$CONSTRUIR" = true ]; then
   paso "Construyendo imágenes dentro de Minikube (la primera vez tarda varios minutos)"
-  minikube image build -t cotton-gateway:1.0    ./api-gateway
-  minikube image build -t cotton-productos:1.1  ./productos
-  minikube image build -t cotton-inventario:1.0 ./inventario
-  minikube image build -t cotton-ventas:1.0     ./ventas-pedidos
-  minikube image build -t cotton-compras:1.1    ./proveedores-compras
-  minikube image build -t cotton-analitica:1.0  ./alertas-analitica
+  for c in "${COMPONENTES[@]}"; do
+    read -r imagen codigo <<< "$(imagen_y_codigo "$c")"
+    minikube image build -t "$imagen" "./$codigo"
+  done
 fi
 
 # 4. Namespace
@@ -67,8 +91,9 @@ done
 
 paso "Esperando a que las bases de datos estén listas (puede tardar unos minutos la primera vez)"
 for c in "${COMPONENTES[@]}"; do
-  db="$(kubectl get deployment -n "$NS" -l "componente=$c" -o name | grep '/db-')"
-  kubectl rollout status "$db" -n "$NS" --timeout=600s
+  for db in $(kubectl get deployment -n "$NS" -l "componente=$c" -o name | grep '/db-'); do
+    kubectl rollout status "$db" -n "$NS" --timeout=600s
+  done
 done
 
 # 7. Servicios (todo lo de cada carpeta: deployment, service y hpa si existe)
@@ -82,10 +107,29 @@ for c in "${COMPONENTES[@]}"; do
   kubectl rollout status "deployment/$c-service" -n "$NS" --timeout=300s
 done
 
-# 8. Resumen
-paso "Despliegue terminado"
+# 8. Verificación del punto de entrada
+paso "Verificando el API Gateway"
 kubectl get pods,services,hpa -n "$NS"
-echo
-echo "API Gateway (único punto de entrada): http://$(minikube ip):30080"
-echo "Si esa dirección no responde (Docker Desktop en Windows o Mac), use:"
-echo "  minikube service gateway-service -n $NS --url"
+
+TIPO="$(kubectl get service gateway-service -n "$NS" -o jsonpath='{.spec.type}')"
+PUERTO="$(kubectl get service gateway-service -n "$NS" -o jsonpath='{.spec.ports[0].nodePort}')"
+EXTERNOS="$(kubectl get services -n "$NS" -o jsonpath='{range .items[?(@.spec.type!="ClusterIP")]}{.metadata.name}{" "}{end}')"
+if [ "$TIPO" != "NodePort" ] || [ "$PUERTO" != "30080" ] || [ "$EXTERNOS" != "gateway-service " ]; then
+  echo "ERROR: solo gateway-service debe estar expuesto, como NodePort 30080 (externos: ${EXTERNOS:-ninguno})"
+  exit 1
+fi
+echo "OK: gateway-service es el único Service externo (NodePort 30080 -> 8080)."
+
+URL="http://$(minikube ip):30080"
+if curl -fsS --max-time 5 "$URL/health/ready" >/dev/null 2>&1; then
+  CODIGO_LOGIN="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "$URL/api/auth/login" \
+    -H 'Content-Type: application/json' \
+    -d '{"correo":"admin@cottoncloud.com","password":"Admin1234*"}')"
+  echo "OK: $URL/health/ready responde; login del administrador -> HTTP $CODIGO_LOGIN"
+else
+  echo "AVISO: $URL no responde desde este equipo (habitual con Docker Desktop en Windows o Mac)."
+  echo "Use la URL que entrega:  minikube service gateway-service -n $NS --url"
+fi
+
+paso "Despliegue terminado"
+echo "API Gateway (único punto de entrada): $URL"

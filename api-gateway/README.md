@@ -163,3 +163,117 @@ Todas las respuestas de error del Gateway son JSON con la forma `{status: "error
 | `504 GatewayTimeout` | El servicio no respondió dentro de `PROXY_TIMEOUT_MS` (10 s por defecto). |
 
 La caída de un servicio no afecta al Gateway ni al resto de rutas.
+
+---
+
+## 4. Comprobación rápida
+
+Requiere `curl` y `jq`. Los comandos usan la variable `GW` con la dirección del Gateway.
+
+### 4.1 Levantar el entorno
+
+**Kubernetes (Minikube):**
+```bash
+./k8s/desplegar.sh
+kubectl get pods,services -n cotton-cloud-paper
+# Solo gateway-service debe ser NodePort (30080); todo lo demás ClusterIP 8080/3306
+kubectl get services -n cotton-cloud-paper -o custom-columns=NOMBRE:.metadata.name,TIPO:.spec.type,PUERTO:.spec.ports[0].port,NODEPORT:.spec.ports[0].nodePort
+GW=http://$(minikube ip):30080
+# Docker Desktop (Windows/Mac): GW=$(minikube service gateway-service -n cotton-cloud-paper --url)
+```
+
+**Docker Compose:**
+```bash
+docker compose up -d --build
+docker compose ps            # gateway-service debe quedar "healthy"
+GW=http://localhost:8080
+```
+
+### 4.2 Salud y autenticación
+```bash
+curl -s $GW/health/ready | jq                          # {"status":"READY",...}
+
+# Login del administrador inicial
+LOGIN=$(curl -s -X POST $GW/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"correo":"admin@cottoncloud.com","password":"Admin1234*"}')
+echo "$LOGIN" | jq '.data | {expiresIn, refreshExpiresIn, user}'
+TOKEN=$(echo "$LOGIN" | jq -r .data.accessToken)
+REFRESH=$(echo "$LOGIN" | jq -r .data.refreshToken)
+
+curl -s $GW/api/auth/me -H "Authorization: Bearer $TOKEN" | jq '.data | {correo, roles, permissions}'
+
+# Credenciales inválidas -> 401
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $GW/api/auth/login \
+  -H 'Content-Type: application/json' -d '{"correo":"admin@cottoncloud.com","password":"mala"}'
+
+# Refresh con rotación: el token anterior deja de servir (200 y luego 401)
+NUEVO=$(curl -s -X POST $GW/api/auth/refresh -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}")
+echo "$NUEVO" | jq -r '.status'
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $GW/api/auth/refresh \
+  -H 'Content-Type: application/json' -d "{\"refreshToken\":\"$REFRESH\"}"
+TOKEN=$(echo "$NUEVO" | jq -r .data.accessToken)
+```
+
+### 4.3 Usuarios y RBAC
+```bash
+# Crear un vendedor (201) y repetir el correo (409)
+for i in 1 2; do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST $GW/api/usuarios -H "Authorization: Bearer $TOKEN" \
+    -H 'Content-Type: application/json' \
+    -d '{"nombre":"Vendedor Prueba","correo":"vendedor@cottoncloud.com","password":"Vende1234*","roles":["VENDEDOR"]}'
+done
+curl -s "$GW/api/usuarios?limit=5" -H "Authorization: Bearer $TOKEN" | jq '.pagination'
+curl -s $GW/api/roles -H "Authorization: Bearer $TOKEN" | jq '.data[] | {nombre, permisos: [.permisos[].codigo]}'
+
+VEND=$(curl -s -X POST $GW/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"correo":"vendedor@cottoncloud.com","password":"Vende1234*"}' | jq -r .data.accessToken)
+
+curl -s -o /dev/null -w 'sin token          -> %{http_code} (401)\n' $GW/api/productos
+curl -s -o /dev/null -w 'token alterado     -> %{http_code} (401)\n' $GW/api/productos -H "Authorization: Bearer ${VEND}x"
+curl -s -o /dev/null -w 'vendedor usuarios  -> %{http_code} (403)\n' $GW/api/usuarios -H "Authorization: Bearer $VEND"
+curl -s -o /dev/null -w 'vendedor compras   -> %{http_code} (403)\n' $GW/api/compras/proveedores -H "Authorization: Bearer $VEND"
+curl -s -o /dev/null -w 'vendedor POST prod -> %{http_code} (403)\n' -X POST $GW/api/productos \
+  -H "Authorization: Bearer $VEND" -H 'Content-Type: application/json' -d '{}'
+curl -s -o /dev/null -w 'vendedor GET prod  -> %{http_code} (200)\n' $GW/api/productos -H "Authorization: Bearer $VEND"
+```
+
+### 4.4 Enrutamiento y cabeceras de identidad
+```bash
+# Método, ruta y query se conservan; la respuesta trae el X-Request-Id del Gateway
+curl -s -D - -o /dev/null "$GW/api/productos?page=1&limit=2" -H "Authorization: Bearer $VEND" | grep -i x-request-id
+
+# Intento de suplantación: el cliente envía X-User-Id/Roles falsos
+curl -s -D - -o /dev/null $GW/api/productos -H "Authorization: Bearer $VEND" \
+  -H 'X-User-Id: 1' -H 'X-User-Roles: ADMIN' -H 'X-Request-Id: falso' | grep -i x-request-id
+
+# Productos registra el usuario real (id del vendedor, no 1) y el request id del Gateway (no "falso")
+kubectl logs -n cotton-cloud-paper -l app=productos-service --tail=5 | grep request_id     # Kubernetes
+docker compose logs --tail=5 productos-service | grep request_id                           # Compose
+
+# Logs de acceso del Gateway (una línea JSON por petición)
+kubectl logs -n cotton-cloud-paper deploy/gateway-service --tail=5 | grep '"type":"access"'
+```
+
+### 4.5 Caída de un servicio
+```bash
+# Kubernetes: se apaga Productos y el Gateway responde 503 en JSON; el resto sigue funcionando
+kubectl scale deployment/productos-service -n cotton-cloud-paper --replicas=0
+sleep 5
+curl -s $GW/api/productos -H "Authorization: Bearer $TOKEN" | jq        # 503 ServiceUnavailable
+curl -s -o /dev/null -w '%{http_code}\n' $GW/api/auth/me -H "Authorization: Bearer $TOKEN"   # 200
+kubectl scale deployment/productos-service -n cotton-cloud-paper --replicas=2
+
+# Docker Compose
+docker compose stop productos-service
+curl -s $GW/api/productos -H "Authorization: Bearer $TOKEN" | jq        # 503 ServiceUnavailable
+docker compose start productos-service
+
+# Servicio sin desplegar (p. ej. inventario mientras no tenga manifiestos en k8s/) -> 503
+curl -s $GW/api/inventario -H "Authorization: Bearer $TOKEN" | jq .error
+```
+
+### 4.6 Cierre de sesión
+```bash
+curl -s -X POST $GW/api/auth/logout -H "Authorization: Bearer $TOKEN" | jq .message
+curl -s -o /dev/null -w '%{http_code}\n' $GW/api/auth/me -H "Authorization: Bearer $TOKEN"    # 401
+```

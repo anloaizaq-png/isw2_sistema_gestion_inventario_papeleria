@@ -16,7 +16,17 @@ module.exports = {
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
-    charset: 'utf8mb4'
+    charset: 'utf8mb4',
+    // TLS hacia MySQL (activo por defecto). MySQL 8 autentica con caching_sha2_password:
+    // sin TLS el cliente tendría que pedir la clave RSA del servidor sin verificarla.
+    // MySQL genera un certificado autofirmado, por eso no se valida salvo DB_SSL_VERIFY=true
+    // (en ese caso se usa la CA indicada en DB_SSL_CA).
+    ssl: process.env.DB_SSL === 'false'
+      ? undefined
+      : {
+        rejectUnauthorized: process.env.DB_SSL_VERIFY === 'true',
+        ...(process.env.DB_SSL_CA ? { ca: require('fs').readFileSync(process.env.DB_SSL_CA, 'utf8') } : {})
+      }
   },
 
   jwt: {

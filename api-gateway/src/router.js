@@ -7,6 +7,9 @@ const { handleRoleRoutes } = require('./routes/roleRoutes');
 const { handleProxyRoutes } = require('./routes/proxyRoutes');
 const { sendJson, sendError, getRequestId, getClientIp } = require('./utils/http');
 
+// Estado de preparación: el Gateway solo recibe tráfico cuando la BD identidad está lista
+const readiness = { dbReady: false };
+
 /**
  * Registra una línea JSON por petición cuando termina la respuesta (o el cliente la aborta).
  * No incluye query string, cuerpo ni cabeceras para no registrar tokens ni datos personales.
@@ -67,6 +70,17 @@ async function dispatch(req, res) {
 
   const searchParams = new URL(req.url, 'http://gateway.local').searchParams;
 
+  // Readiness: 503 hasta que el esquema y el seed de `identidad` estén aplicados
+  if (pathname === '/health/ready') {
+    if (req.method !== 'GET') {
+      return sendError(res, 405, 'MethodNotAllowed', `Método ${req.method} no permitido en /health/ready`);
+    }
+    return readiness.dbReady
+      ? sendJson(res, 200, { status: 'READY', service: 'gateway-service', db: 'identidad' })
+      : sendError(res, 503, 'NotReady', 'La base de datos identidad aún se está inicializando');
+  }
+
+  // Liveness: el proceso responde
   if (pathname === '/health') {
     if (req.method !== 'GET') {
       return sendError(res, 405, 'MethodNotAllowed', `Método ${req.method} no permitido en /health`);
@@ -103,5 +117,6 @@ async function dispatch(req, res) {
 }
 
 module.exports = {
-  dispatch
+  dispatch,
+  readiness
 };
