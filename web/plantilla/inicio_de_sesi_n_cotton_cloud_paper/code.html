@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio de sesión — Cotton Cloud Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'blush-canvas': '#FDF2F6',
+        'surface-card': '#FFFFFF',
+        'rose-border': '#F3D1DE',
+        'rose-primary': '#E05284',
+        'rose-action': '#C93B6E',
+        'rose-primary-hover': '#AD295D',
+        'cotton-pink': '#FCE7F0',
+        'cotton-pink-soft': '#FFECF2',
+        'plum-ink': '#2D1B24',
+        'mauve-muted': '#6E5260',
+        'primary-deep': '#AD295D',
+        'rose-coral': '#D9436B',
+        'rose-coral-bg': '#FFECEF',
+        'success': '#006E21',
+        'success-bg': '#E6F6EA',
+        'warning': '#9A5B00',
+        'warning-bg': '#FFF4E0',
+        'error': '#BA1A1A',
+        'error-bg': '#FFEDEA',
+        'light-primary': '#AD295D',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#6E5260',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FDF2F6',
+        'light-on-surface': '#2D1B24',
+        'light-surface-variant': '#FCE7F0',
+        'light-on-surface-variant': '#6E5260',
+        'light-outline': '#F3D1DE',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'control': '8px',
+        'card': '14px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .stationery-dot-grid {
+      background-image: radial-gradient(#F3D1DE 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-blush-canvas text-plum-ink font-body antialiased">
+  <main class="min-h-[1024px] w-full stationery-dot-grid bg-gradient-to-br from-blush-canvas via-cotton-pink-soft to-blush-canvas flex flex-col items-center justify-center p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <section data-component-id="card-login" data-component-type="card" data-component-variant="elevated" class="w-full max-w-md bg-surface-card border border-rose-border rounded-card p-8 shadow-sm flex flex-col gap-6">
+      <!-- Brand Header -->
+      <header class="flex flex-col items-center text-center gap-3">
+        <div class="w-14 h-14 rounded-card bg-cotton-pink border border-rose-border flex items-center justify-center text-rose-primary">
+          <span class="material-symbols-outlined text-[30px]" aria-hidden="true">cloud</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-plum-ink">
+            Cotton Cloud Paper
+          </h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">
+            Sistema de Gestión de Inventarios para Papelería
+          </p>
+        </div>
+      </header>
+
+      <!-- Login Form -->
+      <form class="flex flex-col gap-5" onsubmit="event.preventDefault();">
+        <div class="flex flex-col gap-1.5">
+          <label for="login-email" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">
+              Correo electrónico
+            </span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none" aria-hidden="true">mail</span>
+              <input id="login-email" type="email" placeholder="camila@cottoncloudpaper.com" autocomplete="email" required class="w-full rounded-control border border-rose-border bg-surface-card pl-10 pr-3.5 py-2.5 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+            </div>
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="login-password" data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">
+              Contraseña
+            </span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="login-password" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" required class="w-full rounded-control border border-rose-border bg-surface-card pl-10 pr-11 py-2.5 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+              <button id="toggle-password-btn" type="button" aria-label="Mostrar contraseña" class="absolute right-2.5 w-8 h-8 rounded-sm inline-flex items-center justify-center text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                <span id="toggle-password-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div class="flex justify-end">
+            <a href="#recuperar" data-design-text-token="label-md" class="font-label text-label-md text-primary-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep rounded-sm">
+              ¿Olvidaste tu contraseña?
+            </a>
+          </div>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar sesión</span>
+        </button>
+      </form>
+
+      <footer class="pt-4 border-t border-rose-border flex items-center justify-center gap-2 text-mauve-muted">
+        <span class="material-symbols-outlined text-[16px] text-rose-primary" aria-hidden="true">menu_book</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm">
+          Control de existencias, bodegas y pedidos de papelería
+        </span>
+      </footer>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('toggle-password-btn');
+      var input = document.getElementById('login-password');
+      var icon = document.getElementById('toggle-password-icon');
+      if (btn && input && icon) {
+        btn.addEventListener('click', function () {
+          var isPassword = input.type === 'password';
+          input.type = isPassword ? 'text' : 'password';
+          icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+          btn.setAttribute('aria-label', isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,508 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuarios y Roles — Cotton Cloud Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'blush-canvas': '#FDF2F6',
+        'surface-card': '#FFFFFF',
+        'rose-border': '#F3D1DE',
+        'rose-primary': '#E05284',
+        'rose-action': '#C93B6E',
+        'rose-primary-hover': '#AD295D',
+        'cotton-pink': '#FCE7F0',
+        'cotton-pink-soft': '#FFECF2',
+        'plum-ink': '#2D1B24',
+        'mauve-muted': '#6E5260',
+        'primary-deep': '#AD295D',
+        'rose-coral': '#D9436B',
+        'rose-coral-bg': '#FFECEF',
+        'success': '#006E21',
+        'success-bg': '#E6F6EA',
+        'warning': '#9A5B00',
+        'warning-bg': '#FFF4E0',
+        'error': '#BA1A1A',
+        'error-bg': '#FFEDEA',
+        'light-primary': '#AD295D',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#6E5260',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FDF2F6',
+        'light-on-surface': '#2D1B24',
+        'light-surface-variant': '#FCE7F0',
+        'light-on-surface-variant': '#6E5260',
+        'light-outline': '#F3D1DE',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'control': '8px',
+        'card': '14px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-blush-canvas text-plum-ink font-body antialiased">
+  <div class="min-h-[1024px] w-full flex bg-blush-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (Shell Parity) -->
+    <aside class="w-72 shrink-0 min-h-[1024px] bg-surface-card border-r border-rose-border flex flex-col justify-between p-5" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-10 h-10 rounded-card bg-cotton-pink border border-rose-border flex items-center justify-center text-rose-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-plum-ink leading-tight">Cotton Cloud Paper</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-mauve-muted">Gestión de Papelería</span>
+          </div>
+        </div>
+
+        <!-- Navigation Modules (6) -->
+        <nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+          <a href="#inicio" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inicio / Analítica</span>
+          </a>
+
+          <a href="#productos" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Productos</span>
+          </a>
+
+          <a href="#inventario" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventario</span>
+          </a>
+
+          <a href="#ventas" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ventas y Pedidos</span>
+          </a>
+
+          <a href="#proveedores" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Proveedores y Compras</span>
+          </a>
+
+          <a href="#usuarios" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control bg-rose-action text-light-on-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usuarios y Roles</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-4 border-t border-rose-border flex items-center gap-2.5 px-2">
+        <span class="material-symbols-outlined text-[18px] text-rose-primary" aria-hidden="true">folder_open</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Campaña Escolar 2026</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar (Shell Parity) -->
+      <header class="sticky top-0 z-20 bg-surface-card border-b border-rose-border px-gutter-lg py-3.5 flex items-center justify-between gap-4">
+        <div class="flex-1 max-w-xl">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+            <input type="search" placeholder="Buscar producto, código, orden o proveedor..." class="w-full rounded-control border border-rose-border bg-blush-canvas pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:bg-surface-card focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <!-- Notification Bell -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ver 4 alertas de stock bajo" class="relative inline-flex items-center justify-center w-10 h-10 rounded-control bg-surface-card border border-rose-border hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-action text-light-on-primary tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+            </span>
+          </button>
+
+          <!-- User Profile Pill + Logout -->
+          <div class="flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full bg-blush-canvas border border-rose-border">
+            <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md">CM</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">Camila Mendoza</span>
+              <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-action text-light-on-primary">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Administrador</span>
+              </span>
+            </div>
+            <button type="button" aria-label="Cerrar sesión" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Heading + Button -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-plum-ink">
+              Usuarios y Roles
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">
+              Administración de cuentas del equipo y permisos de acceso por módulo
+            </p>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">+ Nuevo usuario</span>
+          </button>
+        </div>
+
+        <!-- Search / Role Filter Bar -->
+        <section aria-label="Filtros de usuarios" class="bg-surface-card border border-rose-border rounded-card p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-7">
+            <label class="relative flex items-center w-full">
+              <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar usuario</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+              <input type="search" placeholder="Buscar por nombre o correo electrónico..." class="w-full rounded-control border border-rose-border bg-surface-card pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+            </label>
+          </div>
+
+          <div class="md:col-span-5">
+            <label class="sr-only" for="filter-role">Filtrar por rol</label>
+            <select id="filter-role" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+              <option value>Rol: Todos los roles</option>
+              <option value="Administrador">Administrador</option>
+              <option value="Vendedor">Vendedor</option>
+              <option value="Bodeguero">Bodeguero</option>
+              <option value="Compras">Compras</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Two-Column Layout: Left 65% (8 cols) / Right 35% (4 cols) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+          <!-- Left (65%): Users Management Table -->
+          <div data-component-id="table-users" data-component-type="table" data-component-variant="interactive" class="lg:col-span-8 bg-surface-card border border-rose-border rounded-card overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-cotton-pink-soft border-b border-rose-border">
+                  <tr>
+                    <th scope="col" class="px-3 py-3 whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Usuario</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Roles asignados</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Estado</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Último acceso</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 text-right whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Acciones</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-rose-border">
+                  <!-- User 1 -->
+                  <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                    <td class="px-3 py-3.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">CM</span>
+                        </div>
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-plum-ink">Camila Mendoza</span>
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">camila@cottoncloudpaper.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-cotton-pink text-primary-deep">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Administrador</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-bg text-success">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted tabular-nums">Hoy · 14:12</span>
+                    </td>
+                    <td class="px-2.5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar usuario</span>
+                        </button>
+                        <button type="button" class="px-2 py-1 rounded-control bg-cotton-pink text-primary-deep hover:bg-rose-border transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Asignar roles</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- User 2 -->
+                  <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                    <td class="px-2.5 py-3.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">MR</span>
+                        </div>
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-plum-ink">Mateo Rojas</span>
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">mateo@cottoncloudpaper.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-cotton-pink text-primary-deep">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Vendedor</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-bg text-success">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted tabular-nums">Hoy · 13:05</span>
+                    </td>
+                    <td class="px-2.5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar usuario</span>
+                        </button>
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- User 3 -->
+                  <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                    <td class="px-2.5 py-3.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">SH</span>
+                        </div>
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-plum-ink">Sofía Herrera</span>
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">sofia@cottoncloudpaper.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-cotton-pink text-primary-deep">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Bodeguero</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-bg text-success">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activo</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted tabular-nums">Hoy · 11:40</span>
+                    </td>
+                    <td class="px-2.5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar usuario</span>
+                        </button>
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Desactivar</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- User 4 -->
+                  <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                    <td class="px-2.5 py-3.5">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-blush-canvas border border-rose-border text-mauve-muted flex items-center justify-center shrink-0">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">LV</span>
+                        </div>
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-plum-ink">Lucía Vargas</span>
+                          <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">lucia@cottoncloudpaper.com</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-cotton-pink text-primary-deep">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Compras</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blush-canvas border border-rose-border text-mauve-muted">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Inactivo</span>
+                      </span>
+                    </td>
+                    <td class="px-2.5 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted tabular-nums">02 dic · 16:50</span>
+                    </td>
+                    <td class="px-2.5 py-3.5 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button type="button" class="px-2 py-1 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar usuario</span>
+                        </button>
+                        <button type="button" class="px-2 py-1 rounded-control bg-cotton-pink text-primary-deep hover:bg-rose-border transition-colors duration-state-change">
+                          <span data-design-text-token="label-sm" class="font-label text-label-sm">Asignar roles</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right (35%): Roles y Permisos del Sistema -->
+          <aside data-component-id="card-roles-permissions" data-component-type="card" data-component-variant="action" class="lg:col-span-4 bg-surface-card border border-rose-border rounded-card p-5 shadow-sm flex flex-col gap-4">
+            <header class="flex flex-col gap-0.5 pb-3 border-b border-rose-border">
+              <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-plum-ink">
+                Roles y Permisos del Sistema
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">
+                Capacidades habilitadas por perfil operativo
+              </p>
+            </header>
+
+            <div class="flex flex-col gap-3">
+              <!-- Role 1: Administrador (Expanded) -->
+              <div class="rounded-control border border-rose-border bg-cotton-pink-soft p-3.5 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-plum-ink">Administrador</span>
+                  <span class="material-symbols-outlined text-[18px] text-primary-deep" aria-hidden="true">expand_less</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-surface-card border border-rose-border text-plum-ink">usuarios:administrar</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-surface-card border border-rose-border text-plum-ink">productos:editar</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-surface-card border border-rose-border text-plum-ink">inventario:ajustar</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-surface-card border border-rose-border text-plum-ink">ventas:confirmar</span>
+                </div>
+              </div>
+
+              <!-- Role 2: Ventas -->
+              <div class="rounded-control border border-rose-border bg-surface-card p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-plum-ink">Ventas</span>
+                  <span class="material-symbols-outlined text-[18px] text-mauve-muted" aria-hidden="true">expand_more</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">ventas:confirmar</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">ventas:devolucion</span>
+                </div>
+              </div>
+
+              <!-- Role 3: Inventario -->
+              <div class="rounded-control border border-rose-border bg-surface-card p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-plum-ink">Inventario</span>
+                  <span class="material-symbols-outlined text-[18px] text-mauve-muted" aria-hidden="true">expand_more</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">inventario:ajustar</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">bodegas:trasladar</span>
+                </div>
+              </div>
+
+              <!-- Role 4: Compras -->
+              <div class="rounded-control border border-rose-border bg-surface-card p-3.5 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-plum-ink">Compras</span>
+                  <span class="material-symbols-outlined text-[18px] text-mauve-muted" aria-hidden="true">expand_more</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">ordenes:crear</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-cotton-pink-soft text-plum-ink">proveedores:editar</span>
+                </div>
+              </div>
+            </div>
+
+            <footer class="pt-2">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Guardar cambios</span>
+              </button>
+            </footer>
+          </aside>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
