@@ -33,5 +33,6 @@ data:
   COMPRAS_URL: "http://compras-service:8080"
   ANALITICA_URL: "http://analitica-service:8080"
   PROXY_TIMEOUT_MS: "10000"
+  PROXY_CONNECT_TIMEOUT_MS: "3000"
   # El NodePort entrega la conexión directa del cliente: no se confía en X-Forwarded-For
   TRUST_PROXY: "false"

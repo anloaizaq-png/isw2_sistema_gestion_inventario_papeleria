@@ -86,7 +86,8 @@ function buildUpstreamHeaders(req, targetUrl) {
  * Conserva método, ruta, query string y cuerpo; devuelve al cliente la respuesta tal cual.
  *
  * Errores (siempre JSON):
- *   503 ServiceUnavailable  el servicio no acepta conexiones o su nombre no resuelve
+ *   503 ServiceUnavailable  el servicio rechaza la conexión, su nombre no resuelve o no
+ *                           acepta la conexión dentro de PROXY_CONNECT_TIMEOUT_MS
  *   504 GatewayTimeout      el servicio no responde dentro de PROXY_TIMEOUT_MS
  *   502 BadGateway          la conexión se corta o la respuesta es inválida
  *
@@ -145,6 +146,20 @@ function forwardRequest(req, res, targetBaseUrl, serviceName) {
       console.error(`[PROXY] Respuesta interrumpida desde '${serviceName}' (${requestId}): ${err.message}`);
       fail(502, 'BadGateway', `La respuesta de '${serviceName}' se interrumpió`, { code: err.code || 'UNKNOWN' });
     });
+  });
+
+  // Plazo de conexión: si el destino no acepta la conexión a tiempo se considera no disponible
+  proxyReq.on('socket', socket => {
+    if (!socket.connecting) return; // socket reutilizado (keep-alive), ya conectado
+    const connectTimer = setTimeout(() => {
+      fail(503, 'ServiceUnavailable', `El microservicio '${serviceName}' no está disponible`, {
+        code: 'CONNECT_TIMEOUT',
+        timeoutMs: config.proxyConnectTimeoutMs
+      });
+      proxyReq.destroy();
+    }, config.proxyConnectTimeoutMs);
+    socket.once('connect', () => clearTimeout(connectTimer));
+    socket.once('close', () => clearTimeout(connectTimer));
   });
 
   proxyReq.on('timeout', () => {

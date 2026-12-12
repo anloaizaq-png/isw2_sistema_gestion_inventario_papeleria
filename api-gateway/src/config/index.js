@@ -57,5 +57,10 @@ module.exports = {
   },
 
   // Tiempo de espera para peticiones hacia microservicios destino (10 segundos por defecto)
-  proxyTimeoutMs: parseInt(process.env.PROXY_TIMEOUT_MS, 10) || 10000
+  proxyTimeoutMs: parseInt(process.env.PROXY_TIMEOUT_MS, 10) || 10000,
+
+  // Tiempo máximo para establecer la conexión TCP con el destino. Un Service de Kubernetes
+  // sin pods disponibles no rechaza la conexión sino que la deja colgada: este límite permite
+  // responder 503 en pocos segundos en lugar de esperar PROXY_TIMEOUT_MS.
+  proxyConnectTimeoutMs: parseInt(process.env.PROXY_CONNECT_TIMEOUT_MS, 10) || 3000
 };

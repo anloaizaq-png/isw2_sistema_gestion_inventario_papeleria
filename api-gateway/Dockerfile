@@ -30,7 +30,7 @@ EXPOSE 8080
 
 # Healthcheck: listo cuando la BD identidad tiene esquema y seed (/health/ready)
 HEALTHCHECK --interval=10s --timeout=5s --start-period=40s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health/ready || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/health/ready || exit 1
 
 # Comando de inicio
 CMD ["node", "src/server.js"]

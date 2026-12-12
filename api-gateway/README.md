@@ -159,8 +159,8 @@ Todas las respuestas de error del Gateway son JSON con la forma `{status: "error
 | `403` | El usuario no tiene el permiso requerido. |
 | `404` / `405` | Ruta inexistente o método no permitido. |
 | `502 BadGateway` | El servicio cortó la conexión o devolvió una respuesta inválida. |
-| `503 ServiceUnavailable` | El servicio no acepta conexiones o su nombre no resuelve (`ECONNREFUSED`, `ENOTFOUND`, `EHOSTUNREACH`…). |
-| `504 GatewayTimeout` | El servicio no respondió dentro de `PROXY_TIMEOUT_MS` (10 s por defecto). |
+| `503 ServiceUnavailable` | El servicio rechaza la conexión, su nombre no resuelve (`ECONNREFUSED`, `ENOTFOUND`, `EHOSTUNREACH`…) o no acepta la conexión dentro de `PROXY_CONNECT_TIMEOUT_MS` (3 s; es lo que ocurre con un Service de Kubernetes sin pods). |
+| `504 GatewayTimeout` | El servicio aceptó la conexión pero no respondió dentro de `PROXY_TIMEOUT_MS` (10 s por defecto). |
 
 La caída de un servicio no afecta al Gateway ni al resto de rutas.
 
@@ -258,10 +258,12 @@ kubectl logs -n cotton-cloud-paper deploy/gateway-service --tail=5 | grep '"type
 ```bash
 # Kubernetes: se apaga Productos y el Gateway responde 503 en JSON; el resto sigue funcionando
 kubectl scale deployment/productos-service -n cotton-cloud-paper --replicas=0
-sleep 5
+# Mientras los pods se apagan Kubernetes aún les envía tráfico: se espera a que desaparezcan
+kubectl wait --for=delete pod -l app=productos-service -n cotton-cloud-paper --timeout=90s
 curl -s $GW/api/productos -H "Authorization: Bearer $TOKEN" | jq        # 503 ServiceUnavailable
 curl -s -o /dev/null -w '%{http_code}\n' $GW/api/auth/me -H "Authorization: Bearer $TOKEN"   # 200
 kubectl scale deployment/productos-service -n cotton-cloud-paper --replicas=2
+kubectl rollout status deployment/productos-service -n cotton-cloud-paper
 
 # Docker Compose
 docker compose stop productos-service
