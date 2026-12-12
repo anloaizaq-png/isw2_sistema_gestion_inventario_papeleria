@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.arranque import TIPO_ENTRADA_TRASLADO, operacion_entrada_traslado
 from app.database import get_db
 from app.services.productos_client import verificar_producto_activo
 
@@ -628,9 +629,23 @@ def trasladar_stock(
             tipo="TRASLADO",
             cantidad=payload.cantidad,
             usuario_id=usuario_id,
-            fecha=datetime.utcnow(),
+            fecha=traslado.fecha,
         )
         db.add(movimiento)
+        # Entrada en la bodega destino: así el kardex de cada bodega queda completo
+        # y su saldo coincide con el stock.
+        db.add(
+            models.Movimiento(
+                existencia_id=existencia_destino.id,
+                bodega_id=payload.bodega_destino_id,
+                traslado_id=traslado.id,
+                operacion_id=operacion_entrada_traslado(traslado.id),
+                tipo=TIPO_ENTRADA_TRASLADO,
+                cantidad=payload.cantidad,
+                usuario_id=usuario_id,
+                fecha=traslado.fecha,
+            )
+        )
         db.commit()
         db.refresh(existencia_origen)
         db.refresh(existencia_destino)
