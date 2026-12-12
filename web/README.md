@@ -88,6 +88,5 @@ El menú lateral de `inventario/index.html` y `ventas/index.html` ya enlaza las 
 ## Limitaciones conocidas
 
 - `GET /api/inventario/movimientos` no tiene paginación: el historial se descarga completo y se muestra de a 25. Con historiales muy grandes conviene agregar `limit` y `offset`, como en Ventas.
-- Un traslado solo registra el movimiento de salida en la bodega de origen. Por eso el kardex de la bodega destino avisa cuando su saldo no coincide con el stock.
 - El inicio de sesión es un modal de cada pantalla mientras se integra la pantalla de inicio de sesión del módulo de Identidad. Ambos comparten la sesión (`localStorage`, clave `ccp_sesion`).
-- El `X-Request-Id` llega a los servicios, pero hoy ni el Gateway ni Inventario ni Ventas lo escriben en sus logs, así que la referencia del error todavía no se puede buscar ahí.
+- El Gateway todavía no escribe el `X-Request-Id` en su log. Inventario y Ventas sí (desde `cotton-inventario:1.3` y `cotton-ventas:1.3`), así que la "Ref." de un error se busca con `kubectl logs -n cotton-cloud-paper -l app=inventario-service | grep <ref>` (o `app=ventas-service`).

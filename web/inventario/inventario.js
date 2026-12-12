@@ -29,7 +29,8 @@
   const nombreUsuario = (id) => (estado.yo && id === estado.yo.id ? estado.yo.nombre : id ? `Usuario #${id}` : "—");
 
   // ---------- Tipos de movimiento ----------
-  // Mismo criterio que el servicio: SALIDA, REDUCCION y DESCUENTO restan; TRASLADO resta en el origen.
+  // Mismo criterio que el servicio: SALIDA, REDUCCION y DESCUENTO restan. Cada traslado deja dos
+  // movimientos con el mismo traslado_id: TRASLADO resta en el origen y TRASLADO_ENTRADA suma en el destino.
   const TIPOS = {
     ENTRADA: { texto: "Entrada", tono: "exito", signo: 1, grupo: "entradas" },
     AJUSTE: { texto: "Ajuste", tono: "aviso", signo: 1, grupo: "ajustes" },
@@ -37,7 +38,8 @@
     SALIDA: { texto: "Salida", tono: "rosa", signo: -1, grupo: "salidas" },
     DESCUENTO: { texto: "Salida por venta", tono: "rosa", signo: -1, grupo: "salidas" },
     DEVOLUCION: { texto: "Devolución", tono: "exito", signo: 1, grupo: "entradas" },
-    TRASLADO: { texto: "Traslado", tono: "neutro", signo: -1, grupo: "traslados" },
+    TRASLADO: { texto: "Traslado (salida)", tono: "neutro", signo: -1, grupo: "traslados" },
+    TRASLADO_ENTRADA: { texto: "Traslado (entrada)", tono: "neutro", signo: 1, grupo: "traslados" },
   };
   function tipoDe(tipo) {
     const t = String(tipo || "").toUpperCase();
@@ -277,7 +279,7 @@
   function cantidadFirmada(m) {
     const t = tipoDe(m.tipo);
     const clase = t.tono === "exito" ? "text-success" : t.tono === "aviso" ? "text-warning" : t.tono === "rosa" ? "text-primary-deep" : "text-plum-ink";
-    const signo = t.grupo === "traslados" ? "" : t.signo > 0 ? "+" : "-";
+    const signo = t.signo > 0 ? "+" : "-";
     return texto(`${signo}${UI.numero(m.cantidad)} uds.`, "font-label text-label-md tabular-nums " + clase);
   }
 
@@ -296,6 +298,14 @@
       return (m.operacion_id || "").toLowerCase().includes(buscado) || (ex && coincideProducto(ex.producto_id, buscado));
     });
 
+    // Bodega de la otra mitad de cada traslado, para mostrar "origen → destino".
+    const bodegaPar = new Map();
+    for (const m of estado.movimientos) {
+      if (!m.traslado_id) continue;
+      const lado = String(m.tipo).toUpperCase() === "TRASLADO_ENTRADA" ? "destino" : "origen";
+      bodegaPar.set(`${m.traslado_id}:${lado}`, m.bodega_id);
+    }
+
     const cuerpo = $("tabla-movimientos");
     cuerpo.replaceChildren();
     if (!filas.length) cuerpo.append(filaVacia(7, "No hay movimientos para este filtro."));
@@ -309,7 +319,7 @@
           celda(h("span", { class: "font-mono text-mono-sm text-mauve-muted block max-w-[180px] truncate", title: m.operacion_id }, m.operacion_id || `MOV-${m.id}`)),
           celda(texto(UI.fecha(m.fecha), "font-body text-body-sm text-mauve-muted tabular-nums")),
           celda(texto(ex ? producto(ex.producto_id).nombre : "—", "font-body text-body-md text-plum-ink"), ""),
-          celda(texto(t.grupo === "traslados" ? `${nombreBodega(m.bodega_id)} → otra bodega` : nombreBodega(m.bodega_id))),
+          celda(texto(bodegaDeMovimiento(m, bodegaPar))),
           celda(insignia(t.texto, t.tono)),
           celda(cantidadFirmada(m), "text-right whitespace-nowrap"),
           celda(texto(nombreUsuario(m.usuario_id), "font-body text-body-sm text-plum-ink"))
@@ -320,6 +330,14 @@
       estado.verMovimientos += POR_PAGINA;
       pintarMovimientos();
     });
+  }
+
+  function bodegaDeMovimiento(m, bodegaPar) {
+    if (!m.traslado_id) return nombreBodega(m.bodega_id);
+    const entrada = String(m.tipo).toUpperCase() === "TRASLADO_ENTRADA";
+    const otra = bodegaPar.get(`${m.traslado_id}:${entrada ? "origen" : "destino"}`);
+    const otraNombre = otra ? nombreBodega(otra) : "otra bodega";
+    return entrada ? `${otraNombre} → ${nombreBodega(m.bodega_id)}` : `${nombreBodega(m.bodega_id)} → ${otraNombre}`;
   }
 
   // ---------- Kardex ----------
@@ -364,8 +382,7 @@
     if (diferencia !== 0) {
       aviso.textContent =
         `El saldo calculado (${UI.numero(k.saldo)}) difiere del stock actual (${UI.numero(k.stock)}) en ${UI.numero(diferencia)} uds. ` +
-        "Las entradas por traslado no se registran como movimiento en la bodega destino (limitación conocida del servicio), " +
-        "por eso no aparecen en este kardex.";
+        "Puede que se haya registrado un movimiento mientras se cargaba la página: actualiza para volver a calcularlo.";
       aviso.classList.remove("hidden");
     } else {
       aviso.classList.add("hidden");

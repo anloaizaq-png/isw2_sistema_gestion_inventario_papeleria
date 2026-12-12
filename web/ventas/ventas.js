@@ -287,6 +287,7 @@
         linea("Fecha", UI.fecha(v.fecha)),
         linea("Ítems", `${v.detalles.length} · ${UI.numero(v.detalles.reduce((s, d) => s + d.cantidad, 0))} uds.`),
         unidadesDevueltas ? linea("Unidades devueltas", UI.numero(unidadesDevueltas)) : null,
+        v.estado === "cancelada" && v.motivo_cancelacion ? linea("Motivo de cancelación", v.motivo_cancelacion) : null,
         h(
           "div",
           { class: "pt-2 border-t border-rose-border flex items-center justify-between" },
