@@ -139,8 +139,8 @@ La aplicación web usará una plantilla que el equipo está definiendo. Su integ
 | Autorización en la interfaz | `GET /api/auth/me` devuelve los roles y permisos. La web oculta las acciones sin permiso (por ejemplo, un `VENDEDOR` no ve "Crear bodega"). El Gateway las bloquea igualmente (403). |
 | Errores | 401/403/5xx del Gateway → `message`. 400/404/409 de los servicios → `detail` (texto). 422 → `detail[]` con el campo (`loc`) para marcarlo en el formulario. |
 | Reintentos seguros | La web genera un `operacion_id` (UUID) al abrir cada formulario que cambia stock o una venta, y lo reutiliza si el usuario reintenta. Así un doble clic no duplica la operación. |
-| Trazabilidad | Cada respuesta trae `X-Request-Id`. La web lo muestra en los mensajes de error para buscarlo en los logs (`kubectl logs -l componente=inventario`). |
-| Kardex | No hay endpoint dedicado. La web lo construye con `GET /api/inventario/movimientos?producto_id&bodega_id` y el saldo acumulado (ver la limitación en [inventario.md](../api/inventario.md#get-apiinventariomovimientos-kardex)). |
+| Trazabilidad | Cada respuesta trae `X-Request-Id`. Inventario y Ventas escriben una línea de log por petición con ese identificador, el método, la ruta, el código, la duración y el usuario. La web lo muestra en los mensajes de error como "Ref." para buscarlo: `kubectl logs -n cotton-cloud-paper -l app=inventario-service \| grep <ref>`. |
+| Kardex | No hay endpoint dedicado. La web lo construye con `GET /api/inventario/movimientos?producto_id&bodega_id` y el saldo acumulado. Cada traslado deja un movimiento en origen y otro en destino, así el saldo coincide con el stock en ambas bodegas ([inventario.md](../api/inventario.md#get-apiinventariomovimientos-kardex)). |
 
 Pantallas de este alcance y los endpoints que consumen:
 
@@ -204,14 +204,18 @@ Medidos con las pruebas P3-01 a P3-15 sobre el sistema desplegado, todas por el 
 | `operacion_id` del cliente | Detección de duplicados en el servidor por contenido | Determinista y simple, sirve para reintentos de red y dobles clics | El cliente debe generar y conservar el identificador |
 | Escalar la API y no MySQL | Réplicas de lectura de MySQL | Simplicidad en Minikube (una base por servicio, PVC `ReadWriteOnce`) | La base es el límite final de capacidad |
 | Ventas con 1 réplica | HPA también en Ventas | Su carga es menor y depende de Inventario, que sí escala | Sin redundancia ante la caída del pod (Kubernetes lo reinicia) |
-| Kardex calculado en el cliente | Endpoint `/kardex` con saldo | No cambiar el contrato del servicio en esta entrega | Lógica en la web y la limitación del movimiento de traslado en destino |
+| Kardex calculado en el cliente | Endpoint `/kardex` con saldo | No cambiar el contrato del servicio en esta entrega | La lógica del saldo vive en la web |
 
 ## 7. Riesgos y trabajo pendiente
 
-- **Traslados en el kardex:** registrar el movimiento de entrada en la bodega destino.
-- **Cancelación:** guardar el `motivo` en la base de datos; hoy solo se devuelve en la respuesta.
-- **Arranque con varias réplicas:** si dos réplicas intentan crear las tablas a la vez al arrancar, una puede fallar. Productos y Compras ya lo resolvieron con reintentos; conviene aplicar lo mismo en Inventario y Ventas.
 - **Gateway (otro responsable):** en `develop`, `api-gateway/src/services/userService.js:241` tiene un error de sintaxis que impide arrancarlo, y el driver MySQL no acepta el login por defecto de MySQL 8 si la conexión no va cifrada. Para las pruebas de este documento se usó una copia corregida fuera del repositorio.
 - **Índice para el listado de ventas:** con páginas, P3-10 tiene un p95 de 1,7 s porque cada página filtra y ordena sobre todo el histórico. Si sigue creciendo, conviene un índice `(estado, id)` en `venta`.
 - **Ventas a medio confirmar:** si un pod muere entre los descuentos y el cambio de estado por una causa ajena (nodo caído, falta de memoria), la venta queda `pendiente` con stock ya descontado. Como los descuentos son idempotentes por `operacion_id`, una tarea de reconciliación puede reintentar esas confirmaciones sin riesgo.
 - **Recursos mínimos del clúster:** con 2 CPU y 3 GiB, la prueba de carga tumbó etcd. El clúster debe iniciarse con `minikube start --cpus=4 --memory=4608`.
+
+### Corregido en las imágenes `cotton-inventario:1.3` y `cotton-ventas:1.3`
+
+- **Traslados en el kardex:** cada traslado registra también un movimiento `TRASLADO_ENTRADA` en la bodega destino. Al arrancar, Inventario completa los traslados antiguos que no lo tenían (en Minikube se completaron 3.368, sin duplicados aunque arrancaron dos réplicas a la vez).
+- **Motivo de cancelación:** se guarda en `venta.motivo_cancelacion`. Ventas agrega la columna al arrancar si la tabla ya existía.
+- **Arranque con varias réplicas:** Inventario y Ventas crean las tablas con reintentos y espera creciente, igual que Productos y Compras.
+- **Trazabilidad:** Inventario y Ventas registran cada petición con su `X-Request-Id`, así la "Ref." que muestra la web se encuentra en los logs.

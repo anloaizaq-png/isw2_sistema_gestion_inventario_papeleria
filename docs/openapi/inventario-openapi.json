@@ -569,7 +569,7 @@
           "health"
         ],
         "summary": "Health Check",
-        "description": "Endpoint para verificaci\u00f3n de salud HTTP del servicio.",
+        "description": "As\u00edncrono y sin E/S: se atiende en el bucle de eventos aunque todos los hilos del\nthreadpool est\u00e9n ocupados con peticiones lentas, as\u00ed las sondas de Kubernetes no\nmatan el pod por una saturaci\u00f3n pasajera.\n\nEndpoint para verificaci\u00f3n de salud HTTP del servicio.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {

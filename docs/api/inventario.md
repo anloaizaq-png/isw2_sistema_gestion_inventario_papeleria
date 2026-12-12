@@ -182,10 +182,11 @@ curl -s "$GW/api/inventario/movimientos?producto_id=1" -H "Authorization: Bearer
   | `ENTRADA`, `AJUSTE`, `DEVOLUCION` | suma (+) |
   | `SALIDA`, `REDUCCION`, `DESCUENTO` (venta) | resta (−) |
   | `TRASLADO` | resta (−) en la bodega de origen |
+  | `TRASLADO_ENTRADA` | suma (+) en la bodega destino |
 
 - El saldo se acumula y debe coincidir con `cantidad` de `GET /stock`.
 
-**Limitación conocida:** un traslado registra **un solo movimiento**, en la bodega de origen. La entrada en la bodega destino no aparece en `GET /movimientos?bodega_id=<destino>`. Para un kardex completo del destino hay que sumar también los traslados cuyo `destino_id` es esa bodega. Lo ideal sería registrar un segundo movimiento de entrada en el destino; queda como mejora pendiente del servicio.
+Cada traslado registra **dos movimientos** con el mismo `traslado_id`: `TRASLADO` en la bodega de origen y `TRASLADO_ENTRADA` en la bodega destino (su `operacion_id` es `traslado-<traslado_id>-entrada`). Así el kardex de cualquier bodega se arma solo con sus movimientos. Los traslados hechos con versiones anteriores, que solo tenían el movimiento de origen, se completan automáticamente al arrancar el servicio, con la fecha original.
 
 ---
 
@@ -202,7 +203,7 @@ curl -s "$GW/api/inventario/movimientos?producto_id=1" -H "Authorization: Bearer
 | `operacion_id` | string | opcional. Si no se envía, el servicio genera `traslado-<uuid>`, pero entonces **no** es idempotente ante reintentos |
 | `usuario_id` | int | opcional |
 
-Bloquea las dos existencias en orden de `bodega_id`, para evitar interbloqueos entre traslados cruzados. Descuenta en origen, suma en destino (creando la existencia si no había) y registra el traslado. Todo ocurre en una sola transacción.
+Bloquea las dos existencias en orden de `bodega_id`, para evitar interbloqueos entre traslados cruzados. Descuenta en origen, suma en destino (creando la existencia si no había), registra el traslado y sus dos movimientos (`TRASLADO` en origen y `TRASLADO_ENTRADA` en destino). Todo ocurre en una sola transacción.
 
 ```bash
 curl -s -X POST "$GW/api/inventario/traslados" -H "Authorization: Bearer $TOKEN" \

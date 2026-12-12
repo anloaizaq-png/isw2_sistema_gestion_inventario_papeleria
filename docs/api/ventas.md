@@ -141,7 +141,7 @@ curl -s -X POST "$GW/api/ventas/2/cancelacion" -H "Authorization: Bearer $TOKEN"
 
 Si la venta no está `pendiente`, responde **409** `{"detail": "No se puede cancelar la venta: estado actual 'confirmada'"}`.
 
-No toca Inventario, porque un pedido pendiente no ha descontado stock. **Limitación:** el `motivo` se devuelve en la respuesta, pero no se guarda en la base de datos.
+No toca Inventario, porque un pedido pendiente no ha descontado stock. El `motivo` se guarda en la venta y aparece como `motivo_cancelacion` en `GET /api/ventas/{id}` y en el listado (es `null` si la venta no está cancelada o se canceló sin motivo).
 
 ### `POST /api/ventas/{id}/devoluciones`
 

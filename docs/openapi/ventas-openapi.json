@@ -925,6 +925,17 @@
             ],
             "title": "Operacion Id"
           },
+          "motivo_cancelacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Cancelacion"
+          },
           "detalles": {
             "items": {
               "$ref": "#/components/schemas/DetalleVentaResponse"

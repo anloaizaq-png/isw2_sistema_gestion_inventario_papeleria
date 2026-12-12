@@ -6,7 +6,7 @@ y comprueba lo que las pruebas de carga no pueden ver desde fuera:
 
   1. Ninguna existencia negativa.
   2. Conservación: el stock de cada existencia de la ronda = entradas + devoluciones
-     - descuentos - traslados salientes + traslados entrantes.
+     - descuentos - traslados salientes + traslados entrantes (movimiento TRASLADO_ENTRADA).
   3. P3-07: cada operacion_id descontó una sola vez (sin duplicados).
   4. Producto escaso (P3-06 y P3-12): stock final >= 0 y = inicial - descuentos.
   5. Ninguna devolución supera lo vendido (P3-13 y P3-14).
@@ -55,11 +55,9 @@ def main():
     # 2. Conservación del stock
     filas = sql("db-inventario", "inventario", f"""
         SELECT e.id, e.producto_id, e.bodega_id, e.cantidad,
-          COALESCE((SELECT SUM(CASE WHEN m.tipo IN ('ENTRADA','DEVOLUCION','AJUSTE') THEN m.cantidad
-                                    WHEN m.tipo IN ('DESCUENTO','TRASLADO','SALIDA') THEN -m.cantidad ELSE 0 END)
+          COALESCE((SELECT SUM(CASE WHEN m.tipo IN ('ENTRADA','DEVOLUCION','AJUSTE','TRASLADO_ENTRADA') THEN m.cantidad
+                                    WHEN m.tipo IN ('DESCUENTO','TRASLADO','SALIDA','REDUCCION') THEN -m.cantidad ELSE 0 END)
                     FROM movimiento m WHERE m.existencia_id = e.id), 0)
-          + COALESCE((SELECT SUM(t.cantidad) FROM traslado t
-                      WHERE t.destino_id = e.bodega_id AND t.producto_id = e.producto_id), 0)
         FROM existencia e WHERE e.bodega_id IN ({bodegas})""")
     malas = [f for f in filas if int(f[3]) != int(f[4])]
     comprobar("Conservación del stock (movimientos y traslados)", not malas,
