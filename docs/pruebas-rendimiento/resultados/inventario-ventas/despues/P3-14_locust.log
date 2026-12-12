@@ -1,0 +1,21 @@
+[2026-12-09 15:21:17,409] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 15:21:17,413] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 15:21:17,414] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 20 users at a rate of 4.00 per second
+[2026-12-09 15:21:21,443] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 20} (20 total users)
+[2026-12-09 15:22:16,740] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 15:22:16,825] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-14] POST /api/ventas/{id}/devoluciones                                      3358     0(0.00%) |     31       5    1576     16 |   56.57        0.00
+POST     [aux] POST /api/auth/login                                                        20     0(0.00%) |    761     658     912    730 |    0.34        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3378     0(0.00%) |     36       5    1576     16 |   56.91        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-14] POST /api/ventas/{id}/devoluciones                                             16     24     31     36     45     51    140    290   1500   1600   1600   3358
+POST     [aux] POST /api/auth/login                                                            730    790    860    880    900    910    910    910    910    910    910     20
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             16     25     32     37     45     53    230    700   1500   1600   1600   3378
+

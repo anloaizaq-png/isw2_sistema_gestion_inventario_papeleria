@@ -3,8 +3,14 @@ import httpx
 from fastapi import HTTPException, status
 from app.config import settings
 
+# Cliente HTTP compartido por todo el proceso: reutiliza conexiones (keep-alive) hacia los
+# demás servicios en lugar de abrir una conexión TCP nueva en cada llamada.
+# Es síncrono porque los endpoints que lo usan son síncronos (FastAPI los ejecuta en un hilo
+# del threadpool): así una espera de bloqueo en MySQL no detiene el bucle de eventos.
+_cliente = httpx.Client(timeout=5.0, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20))
 
-async def consultar_producto(producto_id: int) -> dict:
+
+def consultar_producto(producto_id: int) -> dict:
     """
     Consulta GET {PRODUCTOS_URL}/api/productos/{producto_id}
     para validar que el producto exista y esté activo,
@@ -13,8 +19,7 @@ async def consultar_producto(producto_id: int) -> dict:
     """
     url = f"{settings.PRODUCTOS_URL.rstrip('/')}/api/productos/{producto_id}"
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url)
+        response = _cliente.get(url)
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -56,6 +56,7 @@ La base de Analítica carga `alertas-analitica/db/schema.sql` al crearse, igual 
 ## 5. Escalado
 
 - `productos/hpa.yaml`: entre 2 y 5 réplicas de Productos cuando el uso de CPU supera el 60 % de lo solicitado. Requiere `minikube addons enable metrics-server`, que `desplegar.sh` ya ejecuta.
+- `inventario/hpa.yaml`: entre 2 y 6 réplicas de Inventario al 60 % de CPU, con subida rápida y bajada estabilizada (2 min). Cada réplica limita su pool de conexiones (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW` en `inventario/configmap.yaml`) y `db-inventario` acepta 250 conexiones. Demostración reproducible en [docs/escalado-inventario](../docs/escalado-inventario/README.md).
 - Para escalar otro servicio se copia ese archivo y se cambian el nombre del Deployment y los límites. Ejemplo manual: `kubectl scale deployment/inventario-service --replicas=3 -n cotton-cloud-paper`.
 
 ## 6. Qué debe revisar cada responsable

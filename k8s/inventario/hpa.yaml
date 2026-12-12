@@ -1,0 +1,43 @@
+# Componente: inventario | Responsable: Ana
+# Escalado automático de Inventario (RNF05), pensado para las consultas de stock
+# (GET /api/inventario/stock y /disponibilidad), que son la operación más frecuente del sistema.
+# Entre 2 y 6 réplicas cuando el uso medio de CPU supera el 60 % de lo solicitado (100m).
+# Requiere metrics-server: minikube addons enable metrics-server (desplegar.sh lo hace).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventario-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: inventario-service
+    componente: inventario
+    sistema: cotton-cloud-paper
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inventario-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    # Sube rápido ante un pico de consultas: hasta duplicar réplicas cada 30 s
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+    # Baja despacio para no oscilar: espera 2 min de calma y quita 1 réplica por minuto
+    scaleDown:
+      stabilizationWindowSeconds: 120
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

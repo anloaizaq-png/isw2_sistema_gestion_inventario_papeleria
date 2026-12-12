@@ -1,0 +1,20 @@
+# Componente: inventario | Responsable: Ana | Plantilla común: k8s/README.md
+# Servicio interno: solo se llega a él a través del Gateway o desde otros servicios
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventario-service           # nombre de la Tabla 3 de la Entrega 2 (resuelto por DNS del clúster)
+  namespace: cotton-cloud-paper
+  labels:
+    app: inventario-service
+    componente: inventario
+    sistema: cotton-cloud-paper
+spec:
+  type: ClusterIP
+  selector:
+    app: inventario-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

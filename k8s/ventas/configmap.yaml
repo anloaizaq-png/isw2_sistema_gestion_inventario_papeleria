@@ -1,0 +1,20 @@
+# Componente: ventas | Responsable: Ana | Plantilla común: k8s/README.md
+# Variables NO sensibles del servicio (RNF14: configuración externa, sin cambiar el código)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ventas-config
+  namespace: cotton-cloud-paper
+  labels:
+    app: ventas-service
+    componente: ventas
+    sistema: cotton-cloud-paper
+data:
+  PORT: "8080"
+  DB_HOST: "db-ventas"
+  DB_PORT: "3306"
+  DB_NAME: "ventas"
+  DB_USER: "ventas_user"
+  PRODUCTOS_URL: "http://productos-service:8080"
+  # Ventas llama a Inventario por el Service: el tráfico se reparte entre sus réplicas
+  INVENTARIO_URL: "http://inventario-service:8080"
