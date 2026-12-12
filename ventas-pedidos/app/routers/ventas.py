@@ -273,6 +273,7 @@ def cancelar_venta(
         )
 
     venta.estado = "cancelada"
+    venta.motivo_cancelacion = payload.motivo
     db.commit()
     db.refresh(venta)
 
