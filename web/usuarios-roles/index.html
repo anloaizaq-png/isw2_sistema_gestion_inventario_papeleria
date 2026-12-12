@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuarios y Roles — Cotton Cloud Paper</title>
+  <!-- Diseño: web/plantilla/usuarios_y_roles_cotton_cloud_paper. Datos: API Gateway (usuarios-roles.js). -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'blush-canvas': '#FDF2F6',
+        'surface-card': '#FFFFFF',
+        'rose-border': '#F3D1DE',
+        'rose-primary': '#E05284',
+        'rose-action': '#C93B6E',
+        'rose-primary-hover': '#AD295D',
+        'cotton-pink': '#FCE7F0',
+        'cotton-pink-soft': '#FFECF2',
+        'plum-ink': '#2D1B24',
+        'mauve-muted': '#6E5260',
+        'primary-deep': '#AD295D',
+        'rose-coral': '#D9436B',
+        'rose-coral-bg': '#FFECEF',
+        'success': '#006E21',
+        'success-bg': '#E6F6EA',
+        'warning': '#9A5B00',
+        'warning-bg': '#FFF4E0',
+        'error': '#BA1A1A',
+        'error-bg': '#FFEDEA',
+        'light-primary': '#AD295D',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#6E5260',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FDF2F6',
+        'light-on-surface': '#2D1B24',
+        'light-surface-variant': '#FCE7F0',
+        'light-on-surface-variant': '#6E5260',
+        'light-outline': '#F3D1DE',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'control': '8px',
+        'card': '14px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    dialog::backdrop { background: rgba(45, 27, 36, 0.35); }
+  </style>
+</head>
+<body class="bg-blush-canvas text-plum-ink font-body antialiased">
+  <div class="min-h-screen w-full flex bg-blush-canvas">
+
+    <!-- Menú lateral (igual a la plantilla) -->
+    <aside class="w-72 shrink-0 min-h-screen bg-surface-card border-r border-rose-border flex flex-col justify-between p-5">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-10 h-10 rounded-card bg-cotton-pink border border-rose-border flex items-center justify-center text-rose-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-plum-ink leading-tight">Cotton Cloud Paper</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-mauve-muted">Gestión de Papelería</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+          <a href="../plantilla/panel_principal_cotton_cloud_paper/code.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inicio / Analítica</span>
+          </a>
+          <a href="../plantilla/cat_logo_e_inventario_cotton_cloud_paper/code.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Productos</span>
+          </a>
+          <a href="../plantilla/inventario_bodegas_y_movimientos_cotton_cloud_paper/code.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventario</span>
+          </a>
+          <a href="../plantilla/ventas_y_pedidos_cotton_cloud_paper/code.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ventas y Pedidos</span>
+          </a>
+          <a href="../plantilla/proveedores_y_compras_cotton_cloud_paper/code.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Proveedores y Compras</span>
+          </a>
+          <a href="./" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control bg-rose-action text-light-on-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usuarios y Roles</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-rose-border flex items-center gap-2.5 px-2 min-w-0">
+        <span class="material-symbols-outlined text-[18px] text-rose-primary shrink-0" aria-hidden="true">hub</span>
+        <span id="pie-gateway" data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted truncate">Gateway</span>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Barra superior -->
+      <header class="sticky top-0 z-20 bg-surface-card border-b border-rose-border px-gutter-lg py-3.5 flex items-center justify-between gap-4">
+        <div class="flex-1 max-w-xl">
+          <label class="relative flex items-center w-full">
+            <span class="sr-only">Buscar usuario</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+            <input id="buscador" type="search" placeholder="Buscar por nombre o correo electrónico..." class="w-full rounded-control border border-rose-border bg-blush-canvas pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:bg-surface-card focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full bg-blush-canvas border border-rose-border shrink-0">
+          <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+            <span id="usuario-iniciales" data-design-text-token="label-md" class="font-label text-label-md">··</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="usuario-nombre" data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">Cargando…</span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-action text-light-on-primary">
+              <span id="usuario-rol" data-design-text-token="label-sm" class="font-label text-label-sm">—</span>
+            </span>
+          </div>
+          <button id="btn-salir" type="button" aria-label="Cerrar sesión" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Salir</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-plum-ink">Usuarios y Roles</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Administración de cuentas del equipo y permisos de acceso por módulo</p>
+          </div>
+          <button id="btn-nuevo" type="button" disabled class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">+ Nuevo usuario</span>
+          </button>
+        </div>
+
+        <!-- Mensajes (errores, confirmaciones) -->
+        <div id="alerta" role="status" aria-live="polite" class="hidden flex items-start gap-2.5 rounded-control border px-4 py-3">
+          <span id="alerta-icono" class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span id="alerta-texto" class="font-body text-body-sm"></span>
+            <span id="alerta-ref" class="font-mono text-mono-sm opacity-80"></span>
+          </div>
+        </div>
+
+        <!-- Sin permiso usuarios:administrar -->
+        <section id="sin-permiso" class="hidden bg-surface-card border border-rose-border rounded-card p-8 shadow-sm flex flex-col items-center text-center gap-3">
+          <span class="material-symbols-outlined text-[40px] text-rose-primary" aria-hidden="true">lock</span>
+          <h2 class="font-headline text-title-lg text-plum-ink">No tienes acceso a esta sección</h2>
+          <p class="font-body text-body-md text-mauve-muted max-w-md">La administración de usuarios y roles requiere el permiso <span class="font-mono text-mono-sm">usuarios:administrar</span>. Pide a un administrador que te lo asigne.</p>
+        </section>
+
+        <div id="contenido" class="flex flex-col gap-gutter-lg">
+          <!-- Filtros -->
+          <section aria-label="Filtros de usuarios" class="bg-surface-card border border-rose-border rounded-card p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div class="md:col-span-6">
+              <label class="sr-only" for="filtro-rol">Filtrar por rol</label>
+              <select id="filtro-rol" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+                <option value="">Rol: Todos los roles</option>
+              </select>
+            </div>
+            <div class="md:col-span-6">
+              <label class="sr-only" for="filtro-estado">Filtrar por estado</label>
+              <select id="filtro-estado" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+                <option value="">Estado: Todos</option>
+                <option value="activo">Activos</option>
+                <option value="inactivo">Inactivos</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+            <!-- Tabla de usuarios -->
+            <div class="lg:col-span-8 bg-surface-card border border-rose-border rounded-card overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-cotton-pink-soft border-b border-rose-border">
+                    <tr>
+                      <th scope="col" class="px-3 py-3 whitespace-nowrap"><span class="font-label text-label-md text-mauve-muted">Usuario</span></th>
+                      <th scope="col" class="px-3 py-3 whitespace-nowrap"><span class="font-label text-label-md text-mauve-muted">Roles asignados</span></th>
+                      <th scope="col" class="px-3 py-3 whitespace-nowrap"><span class="font-label text-label-md text-mauve-muted">Estado</span></th>
+                      <th scope="col" class="hidden 2xl:table-cell px-3 py-3 whitespace-nowrap"><span class="font-label text-label-md text-mauve-muted">Creado</span></th>
+                      <th scope="col" class="px-3 py-3 text-right whitespace-nowrap"><span class="font-label text-label-md text-mauve-muted">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-usuarios" aria-busy="true" class="divide-y divide-rose-border">
+                    <tr><td colspan="5" class="px-3 py-8 text-center font-body text-body-sm text-mauve-muted">Cargando usuarios…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <footer class="px-4 py-3 border-t border-rose-border flex items-center justify-between gap-3">
+                <span id="pie-tabla" class="font-body text-body-sm text-mauve-muted tabular-nums"></span>
+                <div class="flex items-center gap-1.5">
+                  <button id="pag-anterior" type="button" aria-label="Página anterior" class="inline-flex items-center justify-center w-8 h-8 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+                  </button>
+                  <button id="pag-siguiente" type="button" aria-label="Página siguiente" class="inline-flex items-center justify-center w-8 h-8 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+                  </button>
+                </div>
+              </footer>
+            </div>
+
+            <!-- Roles y permisos -->
+            <aside class="lg:col-span-4 bg-surface-card border border-rose-border rounded-card p-5 shadow-sm flex flex-col gap-4">
+              <header class="flex flex-col gap-0.5 pb-3 border-b border-rose-border">
+                <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-plum-ink">Roles y Permisos del Sistema</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Capacidades habilitadas por perfil operativo. Abre un rol para cambiar sus permisos.</p>
+              </header>
+              <div id="lista-roles" class="flex flex-col gap-3">
+                <p class="font-body text-body-sm text-mauve-muted">Cargando roles…</p>
+              </div>
+              <footer class="pt-2 flex flex-col gap-2">
+                <p id="roles-pendiente" class="hidden font-body text-body-sm text-warning">Hay cambios sin guardar en este rol.</p>
+                <button id="btn-guardar-rol" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Guardar cambios</span>
+                </button>
+              </footer>
+            </aside>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Formulario de usuario: crear, editar y asignar roles -->
+  <dialog id="dialogo-usuario" aria-labelledby="dialogo-titulo" class="w-full max-w-lg rounded-card border border-rose-border bg-surface-card p-0 text-plum-ink shadow-lg">
+    <form id="form-usuario" novalidate class="flex flex-col gap-4 p-6">
+      <header class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h2 id="dialogo-titulo" class="font-headline text-title-lg text-plum-ink">Nuevo usuario</h2>
+          <p id="dialogo-sub" class="font-body text-body-sm text-mauve-muted"></p>
+        </div>
+        <button type="button" data-cerrar aria-label="Cerrar" class="inline-flex items-center justify-center w-8 h-8 rounded-control text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="grupo-datos" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-plum-ink">Nombre completo</span>
+          <input id="campo-nombre" type="text" maxlength="100" autocomplete="off" class="w-full rounded-control border border-rose-border bg-surface-card px-3.5 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none">
+          <span id="campo-nombre-error" class="hidden font-body text-body-sm text-error"></span>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-plum-ink">Correo electrónico</span>
+          <input id="campo-correo" type="email" maxlength="150" autocomplete="off" class="w-full rounded-control border border-rose-border bg-surface-card px-3.5 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none">
+          <span id="campo-correo-error" class="hidden font-body text-body-sm text-error"></span>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span id="campo-password-etiqueta" class="font-label text-label-md text-plum-ink">Contraseña inicial</span>
+          <input id="campo-password" type="password" autocomplete="new-password" class="w-full rounded-control border border-rose-border bg-surface-card px-3.5 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none">
+          <span id="campo-password-ayuda" class="font-body text-body-sm text-mauve-muted">Mínimo 8 caracteres, con al menos una letra y un número.</span>
+          <span id="campo-password-error" class="hidden font-body text-body-sm text-error"></span>
+        </label>
+        <label id="grupo-activo" class="flex items-center gap-2.5">
+          <input id="campo-activo" type="checkbox" checked class="rounded-sm border-rose-border text-rose-action focus:ring-cotton-pink">
+          <span class="font-body text-body-md text-plum-ink">Cuenta activa</span>
+        </label>
+      </div>
+
+      <fieldset id="grupo-roles" class="flex flex-col gap-2">
+        <legend class="font-label text-label-md text-plum-ink mb-1.5">Roles</legend>
+        <div id="campo-roles" class="flex flex-col gap-2"></div>
+        <span id="campo-roles-error" class="hidden font-body text-body-sm text-error"></span>
+      </fieldset>
+
+      <p id="dialogo-error" role="alert" class="hidden rounded-control border border-error bg-error-bg text-error px-3.5 py-2.5 font-body text-body-sm"></p>
+
+      <footer class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" data-cerrar class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+          <span class="font-label text-label-lg">Cancelar</span>
+        </button>
+        <button id="btn-guardar-usuario" type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change disabled:opacity-50 disabled:cursor-not-allowed">
+          <span id="btn-guardar-usuario-texto" class="font-label text-label-lg">Crear usuario</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Confirmación de activar / desactivar -->
+  <dialog id="dialogo-confirmar" aria-labelledby="confirmar-titulo" class="w-full max-w-md rounded-card border border-rose-border bg-surface-card p-0 text-plum-ink shadow-lg">
+    <form method="dialog" class="flex flex-col gap-4 p-6">
+      <h2 id="confirmar-titulo" class="font-headline text-title-lg text-plum-ink">Desactivar usuario</h2>
+      <p id="confirmar-texto" class="font-body text-body-md text-mauve-muted"></p>
+      <footer class="flex items-center justify-end gap-2">
+        <button value="no" class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink">
+          <span class="font-label text-label-lg">Cancelar</span>
+        </button>
+        <button id="confirmar-si" value="si" class="inline-flex items-center justify-center px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary">
+          <span id="confirmar-si-texto" class="font-label text-label-lg">Desactivar</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="usuarios-roles.js"></script>
+</body></html>
