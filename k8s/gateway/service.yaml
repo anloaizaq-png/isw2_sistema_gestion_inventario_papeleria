@@ -1,0 +1,22 @@
+# Componente: gateway | Responsable: Wendy | Plantilla común: k8s/README.md
+# Único punto de entrada externo del sistema (RNF09): NodePort 30080 -> 8080.
+# Los demás microservicios y las bases son ClusterIP y solo se alcanzan a través de él.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service           # nombre de la Tabla 3 de la Entrega 2
+  namespace: cotton-cloud-paper
+  labels:
+    app: gateway-service
+    componente: gateway
+    sistema: cotton-cloud-paper
+spec:
+  type: NodePort
+  selector:
+    app: gateway-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+      protocol: TCP

@@ -1,26 +1,38 @@
 'use strict';
 
 const crypto = require('crypto');
+const config = require('../config');
 const { getPool } = require('../db/connection');
 const {
   comparePassword,
   hashPassword,
+  durationToMs,
+  validatePasswordPolicy,
   generateAccessToken,
   generateRefreshToken,
   generateResetToken
 } = require('../utils/security');
-const { hashToken } = require('../utils/http');
-const { loginRateLimiter, forgotPasswordRateLimiter } = require('../utils/rateLimiter');
+const { hashToken, httpError } = require('../utils/http');
+const {
+  loginRateLimiter,
+  forgotPasswordRateLimiter,
+  forgotPasswordIpRateLimiter
+} = require('../utils/rateLimiter');
+
+const ACCESS_TTL_MS = durationToMs(config.jwt.accessTtl);
+const REFRESH_TTL_MS = durationToMs(config.jwt.refreshTtl);
+const RESET_TTL_MS = durationToMs(config.passwordResetTtl);
 
 /**
- * Registra un evento de autenticación en la tabla `evento_autenticacion`
+ * Registra un evento de autenticación en la tabla `evento_autenticacion`.
+ * Un fallo de auditoría no debe interrumpir el flujo de autenticación.
  */
 async function logAuthEvent(pool, { userId = null, tipo, resultado, ip = null, requestId = null }) {
   try {
     await pool.execute(
       `INSERT INTO \`evento_autenticacion\` (\`usuario_id\`, \`tipo\`, \`resultado\`, \`ip_origen\`, \`request_id\`)
        VALUES (?, ?, ?, ?, ?)`,
-      [userId, tipo, resultado, ip, requestId]
+      [userId, tipo, resultado, ip, requestId ? String(requestId).slice(0, 100) : null]
     );
   } catch (err) {
     console.error('[AUTH-SERVICE] Error registrando evento de autenticación:', err.message);
@@ -31,146 +43,129 @@ async function logAuthEvent(pool, { userId = null, tipo, resultado, ip = null, r
  * Obtiene los nombres de roles y códigos de permisos vigentes de un usuario
  */
 async function getUserRolesAndPermissions(pool, userId) {
-  // 1. Roles del usuario
-  const [roleRows] = await pool.execute(
-    `SELECT r.\`id\`, r.\`nombre\`
-     FROM \`rol\` r
-     JOIN \`usuario_rol\` ur ON ur.\`rol_id\` = r.\`id\`
+  const [rows] = await pool.execute(
+    `SELECT r.\`nombre\` AS rol, p.\`codigo\` AS permiso
+     FROM \`usuario_rol\` ur
+     JOIN \`rol\` r ON r.\`id\` = ur.\`rol_id\`
+     LEFT JOIN \`rol_permiso\` rp ON rp.\`rol_id\` = r.\`id\`
+     LEFT JOIN \`permiso\` p ON p.\`id\` = rp.\`permiso_id\`
      WHERE ur.\`usuario_id\` = ?`,
     [userId]
   );
-  const roles = roleRows.map(r => r.nombre);
-  const roleIds = roleRows.map(r => r.id);
 
-  if (roleIds.length === 0) {
-    return { roles: [], permissions: [] };
-  }
-
-  // 2. Permisos asociados a dichos roles
-  const placeholders = roleIds.map(() => '?').join(',');
-  const [permRows] = await pool.execute(
-    `SELECT DISTINCT p.\`codigo\`
-     FROM \`permiso\` p
-     JOIN \`rol_permiso\` rp ON rp.\`permiso_id\` = p.\`id\`
-     WHERE rp.\`rol_id\` IN (${placeholders})`,
-    roleIds
-  );
-  const permissions = permRows.map(p => p.codigo);
-
+  const roles = [...new Set(rows.map(r => r.rol))].sort();
+  const permissions = [...new Set(rows.map(r => r.permiso).filter(Boolean))].sort();
   return { roles, permissions };
 }
 
 /**
+ * Revoca las sesiones activas de un usuario, opcionalmente conservando una
+ * @returns {Promise<number>} cantidad de sesiones revocadas
+ */
+async function revokeUserSessions(pool, userId, exceptSessionId = null) {
+  const [result] = exceptSessionId
+    ? await pool.execute(
+      'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `usuario_id` = ? AND `revocada_en` IS NULL AND `id` <> ?',
+      [userId, exceptSessionId]
+    )
+    : await pool.execute(
+      'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `usuario_id` = ? AND `revocada_en` IS NULL',
+      [userId]
+    );
+  return result.affectedRows;
+}
+
+function normalizeEmail(correo) {
+  return typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+}
+
+function buildTokenResponse(accessToken, refreshToken) {
+  return {
+    accessToken,
+    refreshToken,
+    tokenType: 'Bearer',
+    expiresIn: Math.floor(ACCESS_TTL_MS / 1000),
+    refreshExpiresIn: Math.floor(REFRESH_TTL_MS / 1000)
+  };
+}
+
+function rateLimitError(message, retryAfterSeconds) {
+  return httpError(429, 'RateLimitExceeded', message, { retryAfter: retryAfterSeconds });
+}
+
+/**
  * Inicio de sesión (POST /api/auth/login)
+ * Emite access token JWT (15 min) + refresh token opaco (7 días) ligado a una sesión persistida.
  */
 async function login({ correo, password, ip, requestId }) {
-  if (!correo || !password) {
-    const error = new Error('Los campos "correo" y "password" son obligatorios');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  const email = normalizeEmail(correo);
+  if (!email || typeof password !== 'string' || password.length === 0) {
+    throw httpError(400, 'ValidationError', 'Los campos "correo" y "password" son obligatorios');
   }
 
   const pool = getPool();
 
-  // 1. Verificar Rate Limit por correo (protección fuerza bruta)
-  const rateStatus = loginRateLimiter.check(correo);
+  // 1. Control de intentos por cuenta (protección de fuerza bruta)
+  const rateStatus = loginRateLimiter.check(email);
   if (rateStatus.blocked) {
+    await logAuthEvent(pool, { tipo: 'LOGIN', resultado: 'BLOCKED_RATE_LIMIT', ip, requestId });
+    throw rateLimitError(
+      `Demasiados intentos fallidos para esta cuenta. Intente de nuevo en ${rateStatus.retryAfterSeconds} segundos.`,
+      rateStatus.retryAfterSeconds
+    );
+  }
+
+  // 2. Buscar usuario y validar contraseña. Si el usuario no existe se compara contra un
+  //    hash ficticio para que el tiempo de respuesta no revele qué correos están registrados.
+  const [users] = await pool.execute(
+    'SELECT `id`, `nombre`, `correo`, `password_hash`, `activo` FROM `usuario` WHERE `correo` = ?',
+    [email]
+  );
+  const user = users[0] || null;
+  const passwordMatch = await comparePassword(password, user ? user.password_hash : null);
+
+  if (!user || !passwordMatch) {
+    const failStatus = loginRateLimiter.recordFailure(email);
     await logAuthEvent(pool, {
+      userId: user ? user.id : null,
       tipo: 'LOGIN',
-      resultado: 'BLOCKED_RATE_LIMIT',
+      resultado: user ? 'FAILURE_BAD_PASSWORD' : 'FAILURE_USER_NOT_FOUND',
       ip,
       requestId
     });
-    const error = new Error(`Demasiados intentos fallidos para esta cuenta. Acceso bloqueado temporalmente. Intente en ${rateStatus.retryAfterSeconds} segundos.`);
-    error.statusCode = 429;
-    error.code = 'RateLimitExceeded';
-    error.retryAfter = rateStatus.retryAfterSeconds;
-    throw error;
+    if (failStatus.blocked) {
+      throw rateLimitError(
+        `Demasiados intentos fallidos para esta cuenta. Intente de nuevo en ${failStatus.retryAfterSeconds} segundos.`,
+        failStatus.retryAfterSeconds
+      );
+    }
+    throw httpError(401, 'InvalidCredentials', 'Credenciales inválidas');
   }
 
-  // 2. Buscar usuario por correo
-  const [users] = await pool.execute(
-    'SELECT `id`, `nombre`, `correo`, `password_hash`, `activo` FROM `usuario` WHERE `correo` = ?',
-    [correo.trim().toLowerCase()]
-  );
-
-  if (users.length === 0) {
-    loginRateLimiter.recordFailure(correo);
-    await logAuthEvent(pool, { tipo: 'LOGIN', resultado: 'FAILURE_USER_NOT_FOUND', ip, requestId });
-    const error = new Error('Credenciales inválidas');
-    error.statusCode = 401;
-    error.code = 'InvalidCredentials';
-    throw error;
-  }
-
-  const user = users[0];
-
-  // 3. Validar estado activo
+  // 3. Solo tras validar la contraseña se informa que la cuenta está inactiva
   if (!user.activo) {
     await logAuthEvent(pool, { userId: user.id, tipo: 'LOGIN', resultado: 'FAILURE_USER_INACTIVE', ip, requestId });
-    const error = new Error('La cuenta de usuario se encuentra inactiva');
-    error.statusCode = 401;
-    error.code = 'UserInactive';
-    throw error;
+    throw httpError(403, 'UserInactive', 'La cuenta de usuario se encuentra inactiva');
   }
 
-  // 4. Validar contraseña
-  const passwordMatch = await comparePassword(password, user.password_hash);
-  if (!passwordMatch) {
-    const failStatus = loginRateLimiter.recordFailure(correo);
-    await logAuthEvent(pool, { userId: user.id, tipo: 'LOGIN', resultado: 'FAILURE_BAD_PASSWORD', ip, requestId });
+  loginRateLimiter.reset(email);
 
-    if (failStatus.blocked) {
-      const error = new Error(`Demasiados intentos fallidos para esta cuenta. Acceso bloqueado temporalmente. Intente en ${failStatus.retryAfterSeconds} segundos.`);
-      error.statusCode = 429;
-      error.code = 'RateLimitExceeded';
-      error.retryAfter = failStatus.retryAfterSeconds;
-      throw error;
-    }
-
-    const error = new Error('Credenciales inválidas');
-    error.statusCode = 401;
-    error.code = 'InvalidCredentials';
-    throw error;
-  }
-
-  // Restablecer rate limit ante login exitoso
-  loginRateLimiter.reset(correo);
-
-  // 5. Cargar roles y permisos
+  // 4. Crear sesión persistida (solo se guarda el hash del refresh token)
   const { roles, permissions } = await getUserRolesAndPermissions(pool, user.id);
-
-  // 6. Crear sesión persistida y generar tokens
   const sessionId = crypto.randomUUID();
-  const refreshTokenRaw = generateRefreshToken();
-  const refreshTokenHash = hashToken(refreshTokenRaw);
-
-  // TTL Refresh Token: 7 días
-  const expiraEn = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const refreshToken = generateRefreshToken();
 
   await pool.execute(
     `INSERT INTO \`sesion\` (\`id\`, \`usuario_id\`, \`refresh_token_hash\`, \`expira_en\`)
      VALUES (?, ?, ?, ?)`,
-    [sessionId, user.id, refreshTokenHash, expiraEn]
+    [sessionId, user.id, hashToken(refreshToken), new Date(Date.now() + REFRESH_TTL_MS)]
   );
 
   const accessToken = generateAccessToken(user, roles, permissions, sessionId);
-
-  // 7. Registrar evento de auditoría exitoso
-  await logAuthEvent(pool, {
-    userId: user.id,
-    tipo: 'LOGIN',
-    resultado: 'SUCCESS',
-    ip,
-    requestId
-  });
+  await logAuthEvent(pool, { userId: user.id, tipo: 'LOGIN', resultado: 'SUCCESS', ip, requestId });
 
   return {
-    accessToken,
-    refreshToken: refreshTokenRaw,
-    tokenType: 'Bearer',
-    expiresIn: 900, // 15 minutos en segundos
+    ...buildTokenResponse(accessToken, refreshToken),
     user: {
       id: user.id,
       nombre: user.nombre,
@@ -183,139 +178,87 @@ async function login({ correo, password, ip, requestId }) {
 
 /**
  * Renovación de sesión con rotación obligatoria (POST /api/auth/refresh)
+ *
+ * El refresh token se rota dentro de la misma sesión: el hash almacenado se reemplaza
+ * de forma atómica, por lo que el token anterior deja de existir y cualquier reintento
+ * con él se rechaza con 401. La condición sobre el hash anterior en el UPDATE evita
+ * que dos renovaciones concurrentes con el mismo token obtengan ambas un token válido.
  */
 async function refresh({ refreshToken, ip, requestId }) {
-  if (!refreshToken) {
-    const error = new Error('El parámetro "refreshToken" es obligatorio');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  if (typeof refreshToken !== 'string' || refreshToken.length === 0) {
+    throw httpError(400, 'ValidationError', 'El campo "refreshToken" es obligatorio');
   }
 
   const pool = getPool();
-  const tokenHash = hashToken(refreshToken);
+  const oldHash = hashToken(refreshToken);
 
-  // 1. Buscar la sesión por el hash del refresh token proporcionado
   const [sessions] = await pool.execute(
-    'SELECT `id`, `usuario_id`, `revocada_en`, `expira_en` FROM `sesion` WHERE `refresh_token_hash` = ?',
-    [tokenHash]
+    `SELECT s.\`id\`, s.\`usuario_id\`, s.\`revocada_en\`, s.\`expira_en\`,
+            u.\`nombre\`, u.\`correo\`, u.\`activo\`
+     FROM \`sesion\` s
+     JOIN \`usuario\` u ON u.\`id\` = s.\`usuario_id\`
+     WHERE s.\`refresh_token_hash\` = ?`,
+    [oldHash]
   );
-
-  if (sessions.length === 0) {
-    await logAuthEvent(pool, { tipo: 'REFRESH', resultado: 'FAILURE_TOKEN_NOT_FOUND', ip, requestId });
-    const error = new Error('Token de refresco no reconocido o inválido');
-    error.statusCode = 401;
-    error.code = 'InvalidRefreshToken';
-    throw error;
-  }
 
   const session = sessions[0];
-
-  // 2. DETECCIÓN DE REUTILIZACIÓN DE TOKEN ROTADO / REVOCADO:
-  // Si se presenta un token que ya fue revocado (por ejemplo en una rotación anterior),
-  // se revoca de inmediato TODA la sesión y sesiones activas del usuario por seguridad.
-  if (session.revocada_en !== null) {
-    await pool.execute(
-      'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `usuario_id` = ? AND `revocada_en` IS NULL',
-      [session.usuario_id]
-    );
-
-    await logAuthEvent(pool, {
-      userId: session.usuario_id,
-      tipo: 'REFRESH',
-      resultado: 'SECURITY_ALERT_REUSE_DETECTED',
-      ip,
-      requestId
-    });
-
-    const error = new Error('Reutilización de token rotado detectada. Todas las sesiones activas han sido revocadas por seguridad.');
-    error.statusCode = 401;
-    error.code = 'TokenReusedRevoked';
-    throw error;
+  if (!session) {
+    await logAuthEvent(pool, { tipo: 'REFRESH', resultado: 'FAILURE_TOKEN_NOT_FOUND', ip, requestId });
+    throw httpError(401, 'InvalidRefreshToken', 'Token de refresco inválido, ya utilizado o revocado');
   }
 
-  // 3. Validar expiración del refresh token
-  if (new Date(session.expira_en) <= new Date()) {
-    await logAuthEvent(pool, { userId: session.usuario_id, tipo: 'REFRESH', resultado: 'FAILURE_EXPIRED', ip, requestId });
-    const error = new Error('El token de refresco ha expirado');
-    error.statusCode = 401;
-    error.code = 'RefreshTokenExpired';
-    throw error;
-  }
-
-  // 4. Validar que el usuario siga existiendo y activo
-  const [users] = await pool.execute(
-    'SELECT `id`, `nombre`, `correo`, `activo` FROM `usuario` WHERE `id` = ?',
-    [session.usuario_id]
-  );
-
-  if (users.length === 0 || !users[0].activo) {
-    const error = new Error('Usuario inactivo o no encontrado');
-    error.statusCode = 401;
-    error.code = 'UserInactive';
-    throw error;
-  }
-
-  const user = users[0];
-
-  // 5. ROTACIÓN OBLIGATORIA:
-  // Marcar la sesión anterior como revocada (de modo que si alguien intenta reutilizarla, se detecta el robo)
-  await pool.execute(
-    'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `id` = ?',
-    [session.id]
-  );
-
-  // Emitir nueva sesión y nuevo par de tokens
-  const newSessionId = crypto.randomUUID();
-  const newRefreshTokenRaw = generateRefreshToken();
-  const newRefreshTokenHash = hashToken(newRefreshTokenRaw);
-  const newExpiraEn = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  await pool.execute(
-    `INSERT INTO \`sesion\` (\`id\`, \`usuario_id\`, \`refresh_token_hash\`, \`expira_en\`)
-     VALUES (?, ?, ?, ?)`,
-    [newSessionId, user.id, newRefreshTokenHash, newExpiraEn]
-  );
-
-  const { roles, permissions } = await getUserRolesAndPermissions(pool, user.id);
-  const newAccessToken = generateAccessToken(user, roles, permissions, newSessionId);
-
-  await logAuthEvent(pool, {
-    userId: user.id,
-    tipo: 'REFRESH',
-    resultado: 'SUCCESS',
-    ip,
-    requestId
-  });
-
-  return {
-    accessToken: newAccessToken,
-    refreshToken: newRefreshTokenRaw,
-    tokenType: 'Bearer',
-    expiresIn: 900
+  const fail = async (resultado, code, message) => {
+    await logAuthEvent(pool, { userId: session.usuario_id, tipo: 'REFRESH', resultado, ip, requestId });
+    return httpError(401, code, message);
   };
+
+  if (session.revocada_en !== null) {
+    throw await fail('FAILURE_SESSION_REVOKED', 'SessionRevoked', 'La sesión asociada al token fue cerrada o revocada');
+  }
+  if (new Date(session.expira_en) <= new Date()) {
+    throw await fail('FAILURE_EXPIRED', 'RefreshTokenExpired', 'El token de refresco ha expirado');
+  }
+  if (!session.activo) {
+    await revokeUserSessions(pool, session.usuario_id);
+    throw await fail('FAILURE_USER_INACTIVE', 'UserInactive', 'La cuenta de usuario se encuentra inactiva');
+  }
+
+  // Rotación atómica: solo una petición puede reemplazar el hash vigente
+  const newRefreshToken = generateRefreshToken();
+  const [result] = await pool.execute(
+    `UPDATE \`sesion\`
+     SET \`refresh_token_hash\` = ?, \`expira_en\` = ?
+     WHERE \`id\` = ? AND \`refresh_token_hash\` = ? AND \`revocada_en\` IS NULL`,
+    [hashToken(newRefreshToken), new Date(Date.now() + REFRESH_TTL_MS), session.id, oldHash]
+  );
+
+  if (result.affectedRows !== 1) {
+    throw await fail('FAILURE_CONCURRENT_ROTATION', 'InvalidRefreshToken', 'Token de refresco inválido, ya utilizado o revocado');
+  }
+
+  const user = { id: session.usuario_id, nombre: session.nombre, correo: session.correo };
+  const { roles, permissions } = await getUserRolesAndPermissions(pool, user.id);
+  const accessToken = generateAccessToken(user, roles, permissions, session.id);
+
+  await logAuthEvent(pool, { userId: user.id, tipo: 'REFRESH', resultado: 'SUCCESS', ip, requestId });
+
+  return buildTokenResponse(accessToken, newRefreshToken);
 }
 
 /**
  * Cierre de sesión (POST /api/auth/logout)
+ * Revoca la sesión actual; su refresh token queda invalidado y el access token
+ * deja de aceptarse porque el middleware valida el estado de la sesión.
  */
 async function logout({ sessionId, userId, ip, requestId }) {
   const pool = getPool();
 
-  if (sessionId) {
-    await pool.execute(
-      'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `id` = ?',
-      [sessionId]
-    );
-  }
+  await pool.execute(
+    'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `id` = ? AND `usuario_id` = ? AND `revocada_en` IS NULL',
+    [sessionId, userId]
+  );
 
-  await logAuthEvent(pool, {
-    userId,
-    tipo: 'LOGOUT',
-    resultado: 'SUCCESS',
-    ip,
-    requestId
-  });
+  await logAuthEvent(pool, { userId, tipo: 'LOGOUT', resultado: 'SUCCESS', ip, requestId });
 
   return { message: 'Sesión cerrada exitosamente' };
 }
@@ -332,10 +275,7 @@ async function getMe({ userId }) {
   );
 
   if (users.length === 0) {
-    const error = new Error('Usuario no encontrado');
-    error.statusCode = 404;
-    error.code = 'UserNotFound';
-    throw error;
+    throw httpError(404, 'UserNotFound', 'Usuario no encontrado');
   }
 
   const user = users[0];
@@ -355,71 +295,61 @@ async function getMe({ userId }) {
 
 /**
  * Solicitud de recuperación de contraseña (POST /api/auth/password/forgot)
- * Genera token de recuperación con expiración corta sin filtrar existencia de correo.
+ * Público, con control de intentos por correo y por IP. La respuesta es idéntica
+ * exista o no el correo, para no revelar qué cuentas están registradas.
  */
 async function forgotPassword({ correo, ip, requestId }) {
-  if (!correo) {
-    const error = new Error('El campo "correo" es obligatorio');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  const email = normalizeEmail(correo);
+  if (!email) {
+    throw httpError(400, 'ValidationError', 'El campo "correo" es obligatorio');
   }
 
   const pool = getPool();
 
-  // Control de intentos por correo
-  const rateStatus = forgotPasswordRateLimiter.check(correo);
-  if (rateStatus.blocked) {
-    const error = new Error(`Demasiadas solicitudes de recuperación. Intente en ${rateStatus.retryAfterSeconds} segundos.`);
-    error.statusCode = 429;
-    error.code = 'RateLimitExceeded';
-    throw error;
+  const ipStatus = forgotPasswordIpRateLimiter.check(ip);
+  const emailStatus = forgotPasswordRateLimiter.check(email);
+  if (ipStatus.blocked || emailStatus.blocked) {
+    const retryAfter = Math.max(ipStatus.retryAfterSeconds, emailStatus.retryAfterSeconds);
+    await logAuthEvent(pool, { tipo: 'PASSWORD_FORGOT', resultado: 'BLOCKED_RATE_LIMIT', ip, requestId });
+    throw rateLimitError(`Demasiadas solicitudes de recuperación. Intente de nuevo en ${retryAfter} segundos.`, retryAfter);
   }
-  forgotPasswordRateLimiter.recordFailure(correo);
+  forgotPasswordIpRateLimiter.recordFailure(ip);
+  forgotPasswordRateLimiter.recordFailure(email);
 
   const [users] = await pool.execute(
     'SELECT `id`, `activo` FROM `usuario` WHERE `correo` = ?',
-    [correo.trim().toLowerCase()]
+    [email]
   );
 
   let resetToken = null;
 
   if (users.length > 0 && users[0].activo) {
-    const user = users[0];
-    resetToken = generateResetToken();
-    const tokenHash = hashToken(resetToken);
-    // Expiración corta de 1 hora
-    const expiraEn = new Date(Date.now() + 60 * 60 * 1000);
+    const userId = users[0].id;
 
+    // Solo el token más reciente es válido: se invalidan los pendientes
+    await pool.execute(
+      'UPDATE `recuperacion_contrasena` SET `usada_en` = NOW() WHERE `usuario_id` = ? AND `usada_en` IS NULL',
+      [userId]
+    );
+
+    resetToken = generateResetToken();
     await pool.execute(
       `INSERT INTO \`recuperacion_contrasena\` (\`usuario_id\`, \`token_hash\`, \`expira_en\`)
        VALUES (?, ?, ?)`,
-      [user.id, tokenHash, expiraEn]
+      [userId, hashToken(resetToken), new Date(Date.now() + RESET_TTL_MS)]
     );
 
-    await logAuthEvent(pool, {
-      userId: user.id,
-      tipo: 'PASSWORD_FORGOT',
-      resultado: 'SUCCESS',
-      ip,
-      requestId
-    });
+    await logAuthEvent(pool, { userId, tipo: 'PASSWORD_FORGOT', resultado: 'SUCCESS', ip, requestId });
   } else {
-    await logAuthEvent(pool, {
-      tipo: 'PASSWORD_FORGOT',
-      resultado: 'USER_NOT_FOUND_OR_INACTIVE',
-      ip,
-      requestId
-    });
+    await logAuthEvent(pool, { tipo: 'PASSWORD_FORGOT', resultado: 'USER_NOT_FOUND_OR_INACTIVE', ip, requestId });
   }
 
-  // Respuesta unificada para no revelar la existencia o inexistencia del correo
   const response = {
-    message: 'Si el correo electrónico está registrado en el sistema, se ha generado el enlace de recuperación correspondiente.'
+    message: 'Si el correo electrónico está registrado, se generó un enlace de recuperación.'
   };
 
-  // En entorno no de producción se incluye el token para facilitar pruebas automatizadas
-  if (process.env.NODE_ENV !== 'production' && resetToken) {
+  // Sin servicio de correo, fuera de producción se devuelve el token para pruebas
+  if (config.env !== 'production' && resetToken) {
     response.debugToken = resetToken;
   }
 
@@ -428,142 +358,101 @@ async function forgotPassword({ correo, ip, requestId }) {
 
 /**
  * Restablecimiento de contraseña con token válido (POST /api/auth/password/reset)
+ * Cambia la contraseña, marca el token como usado y revoca todas las sesiones.
  */
 async function resetPassword({ token, nuevaPassword, ip, requestId }) {
-  if (!token || !nuevaPassword) {
-    const error = new Error('Los campos "token" y "nuevaPassword" son requeridos');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  if (typeof token !== 'string' || token.length === 0 || nuevaPassword === undefined) {
+    throw httpError(400, 'ValidationError', 'Los campos "token" y "nuevaPassword" son obligatorios');
   }
-
-  if (nuevaPassword.length < 6) {
-    const error = new Error('La nueva contraseña debe tener al menos 6 caracteres');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  const policyError = validatePasswordPolicy(nuevaPassword);
+  if (policyError) {
+    throw httpError(400, 'WeakPassword', policyError);
   }
 
   const pool = getPool();
   const tokenHash = hashToken(token);
 
-  // 1. Buscar token no usado y no expirado
   const [tokens] = await pool.execute(
-    `SELECT \`id\`, \`usuario_id\`, \`expira_en\`, \`usada_en\`
-     FROM \`recuperacion_contrasena\`
-     WHERE \`token_hash\` = ?`,
+    `SELECT rc.\`id\`, rc.\`usuario_id\`, rc.\`expira_en\`, rc.\`usada_en\`, u.\`activo\`
+     FROM \`recuperacion_contrasena\` rc
+     JOIN \`usuario\` u ON u.\`id\` = rc.\`usuario_id\`
+     WHERE rc.\`token_hash\` = ?`,
     [tokenHash]
   );
 
-  if (tokens.length === 0) {
-    const error = new Error('Token de recuperación no válido o inexistente');
-    error.statusCode = 400;
-    error.code = 'InvalidToken';
-    throw error;
-  }
-
   const record = tokens[0];
-
-  if (record.usada_en !== null) {
-    const error = new Error('El token de recuperación ya ha sido utilizado');
-    error.statusCode = 400;
-    error.code = 'TokenAlreadyUsed';
-    throw error;
+  const invalid = !record || record.usada_en !== null || new Date(record.expira_en) <= new Date() || !record.activo;
+  if (invalid) {
+    await logAuthEvent(pool, {
+      userId: record ? record.usuario_id : null,
+      tipo: 'PASSWORD_RESET',
+      resultado: 'FAILURE_INVALID_TOKEN',
+      ip,
+      requestId
+    });
+    throw httpError(400, 'InvalidToken', 'El token de recuperación es inválido, expiró o ya fue utilizado');
   }
 
-  if (new Date(record.expira_en) <= new Date()) {
-    const error = new Error('El token de recuperación ha expirado');
-    error.statusCode = 400;
-    error.code = 'TokenExpired';
-    throw error;
-  }
-
-  // 2. Actualizar hash de contraseña del usuario
-  const newHash = await hashPassword(nuevaPassword);
-  await pool.execute(
-    'UPDATE `usuario` SET `password_hash` = ? WHERE `id` = ?',
-    [newHash, record.usuario_id]
-  );
-
-  // 3. Marcar token como usado
-  await pool.execute(
-    'UPDATE `recuperacion_contrasena` SET `usada_en` = NOW() WHERE `id` = ?',
+  // Marcar el token como usado de forma atómica (evita dos restablecimientos concurrentes)
+  const [marked] = await pool.execute(
+    'UPDATE `recuperacion_contrasena` SET `usada_en` = NOW() WHERE `id` = ? AND `usada_en` IS NULL',
     [record.id]
   );
+  if (marked.affectedRows !== 1) {
+    throw httpError(400, 'InvalidToken', 'El token de recuperación es inválido, expiró o ya fue utilizado');
+  }
 
-  // 4. Revocar todas las sesiones activas del usuario
-  await pool.execute(
-    'UPDATE `sesion` SET `revocada_en` = NOW() WHERE `usuario_id` = ? AND `revocada_en` IS NULL',
-    [record.usuario_id]
-  );
+  const newHash = await hashPassword(nuevaPassword);
+  await pool.execute('UPDATE `usuario` SET `password_hash` = ? WHERE `id` = ?', [newHash, record.usuario_id]);
+  const revoked = await revokeUserSessions(pool, record.usuario_id);
 
-  await logAuthEvent(pool, {
-    userId: record.usuario_id,
-    tipo: 'PASSWORD_RESET',
-    resultado: 'SUCCESS',
-    ip,
-    requestId
-  });
+  await logAuthEvent(pool, { userId: record.usuario_id, tipo: 'PASSWORD_RESET', resultado: 'SUCCESS', ip, requestId });
 
-  return { message: 'Contraseña restablecida exitosamente. Las sesiones previas han sido revocadas.' };
+  return {
+    message: 'Contraseña restablecida exitosamente. Las sesiones anteriores fueron revocadas.',
+    sesionesRevocadas: revoked
+  };
 }
 
 /**
  * Cambio de contraseña autenticado (POST /api/auth/password/change)
+ * Exige la contraseña actual y revoca las demás sesiones del usuario.
  */
-async function changePassword({ userId, passwordActual, nuevaPassword, ip, requestId }) {
-  if (!passwordActual || !nuevaPassword) {
-    const error = new Error('Los campos "passwordActual" y "nuevaPassword" son obligatorios');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+async function changePassword({ userId, sessionId, passwordActual, nuevaPassword, ip, requestId }) {
+  if (typeof passwordActual !== 'string' || passwordActual.length === 0 || nuevaPassword === undefined) {
+    throw httpError(400, 'ValidationError', 'Los campos "passwordActual" y "nuevaPassword" son obligatorios');
   }
-
-  if (nuevaPassword.length < 6) {
-    const error = new Error('La nueva contraseña debe tener al menos 6 caracteres');
-    error.statusCode = 400;
-    error.code = 'ValidationError';
-    throw error;
+  const policyError = validatePasswordPolicy(nuevaPassword);
+  if (policyError) {
+    throw httpError(400, 'WeakPassword', policyError);
+  }
+  if (passwordActual === nuevaPassword) {
+    throw httpError(400, 'ValidationError', 'La nueva contraseña debe ser diferente a la actual');
   }
 
   const pool = getPool();
 
-  const [users] = await pool.execute(
-    'SELECT `id`, `password_hash` FROM `usuario` WHERE `id` = ?',
-    [userId]
-  );
-
+  const [users] = await pool.execute('SELECT `id`, `password_hash` FROM `usuario` WHERE `id` = ?', [userId]);
   if (users.length === 0) {
-    const error = new Error('Usuario no encontrado');
-    error.statusCode = 404;
-    error.code = 'UserNotFound';
-    throw error;
+    throw httpError(404, 'UserNotFound', 'Usuario no encontrado');
   }
 
-  const user = users[0];
-  const isMatch = await comparePassword(passwordActual, user.password_hash);
+  const isMatch = await comparePassword(passwordActual, users[0].password_hash);
   if (!isMatch) {
-    const error = new Error('La contraseña actual es incorrecta');
-    error.statusCode = 400;
-    error.code = 'InvalidCurrentPassword';
-    throw error;
+    await logAuthEvent(pool, { userId, tipo: 'PASSWORD_CHANGE', resultado: 'FAILURE_BAD_PASSWORD', ip, requestId });
+    throw httpError(400, 'InvalidCurrentPassword', 'La contraseña actual es incorrecta');
   }
 
   const newHash = await hashPassword(nuevaPassword);
-  await pool.execute(
-    'UPDATE `usuario` SET `password_hash` = ? WHERE `id` = ?',
-    [newHash, userId]
-  );
+  await pool.execute('UPDATE `usuario` SET `password_hash` = ? WHERE `id` = ?', [newHash, userId]);
+  const revoked = await revokeUserSessions(pool, userId, sessionId);
 
-  await logAuthEvent(pool, {
-    userId,
-    tipo: 'PASSWORD_CHANGE',
-    resultado: 'SUCCESS',
-    ip,
-    requestId
-  });
+  await logAuthEvent(pool, { userId, tipo: 'PASSWORD_CHANGE', resultado: 'SUCCESS', ip, requestId });
 
-  return { message: 'Contraseña actualizada exitosamente' };
+  return {
+    message: 'Contraseña actualizada exitosamente. Las demás sesiones fueron revocadas.',
+    sesionesRevocadas: revoked
+  };
 }
 
 module.exports = {
@@ -574,5 +463,7 @@ module.exports = {
   forgotPassword,
   resetPassword,
   changePassword,
-  getUserRolesAndPermissions
+  getUserRolesAndPermissions,
+  revokeUserSessions,
+  logAuthEvent
 };

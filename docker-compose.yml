@@ -49,6 +49,7 @@ services:
       - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN:-7d}
       - JWT_ISSUER=${JWT_ISSUER:-cotton-cloud-gateway}
       - JWT_AUDIENCE=${JWT_AUDIENCE:-cotton-cloud-services}
+      - PASSWORD_RESET_EXPIRES_IN=${PASSWORD_RESET_EXPIRES_IN:-1h}
       - ADMIN_NAME=${ADMIN_NAME:-Administrador Inicial}
       - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@cottoncloud.com}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-Admin1234*}
@@ -58,17 +59,20 @@ services:
       - COMPRAS_URL=http://compras-service:8080
       - ANALITICA_URL=http://analitica-service:8080
       - PROXY_TIMEOUT_MS=${PROXY_TIMEOUT_MS:-10000}
+      - PROXY_CONNECT_TIMEOUT_MS=${PROXY_CONNECT_TIMEOUT_MS:-3000}
+      - TRUST_PROXY=false
     depends_on:
       db-identidad:
         condition: service_healthy
     networks:
       - cotton-net
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      # Saludable cuando la BD identidad ya tiene esquema y seed
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 5s
+      start_period: 40s
 
   # ===================================================================
   # 2. MICROSERVICIO DE PRODUCTOS (Red interna, sin puerto exterior)

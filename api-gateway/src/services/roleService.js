@@ -1,6 +1,7 @@
 'use strict';
 
 const { getPool } = require('../db/connection');
+const { httpError } = require('../utils/http');
 
 /**
  * Servicio de consulta y gestión de Roles y Permisos (requiere usuarios:administrar)
@@ -49,10 +50,7 @@ async function getRoleById(id) {
   );
 
   if (roles.length === 0) {
-    const error = new Error(`Rol con ID ${id} no encontrado`);
-    error.statusCode = 404;
-    error.code = 'RoleNotFound';
-    throw error;
+    throw httpError(404, 'RoleNotFound', `Rol con ID ${id} no encontrado`);
   }
 
   const rol = roles[0];
@@ -73,36 +71,49 @@ async function getRoleById(id) {
  * PUT /api/roles/:id/permisos
  */
 async function assignPermissionsToRole(roleId, permissionCodesOrIds = []) {
+  if (!Array.isArray(permissionCodesOrIds)
+    || permissionCodesOrIds.some(p => typeof p !== 'string' && !Number.isInteger(p))) {
+    throw httpError(400, 'ValidationError', 'El campo "permisos" debe ser un arreglo de códigos o IDs de permiso');
+  }
+
+  const rol = await getRoleById(roleId);
   const pool = getPool();
 
-  // Validar existencia de rol
-  await getRoleById(roleId);
+  const codes = [...new Set(permissionCodesOrIds.filter(p => typeof p === 'string').map(p => p.trim()))];
+  const ids = [...new Set(permissionCodesOrIds.filter(Number.isInteger))];
 
-  // Eliminar permisos actuales del rol
-  await pool.execute('DELETE FROM `rol_permiso` WHERE `rol_id` = ?', [roleId]);
+  const [rows] = await pool.query(
+    'SELECT `id`, `codigo` FROM `permiso` WHERE `codigo` IN (?) OR `id` IN (?)',
+    [codes.length ? codes : [null], ids.length ? ids : [null]]
+  );
+  const missing = [
+    ...codes.filter(c => !rows.some(r => r.codigo === c)),
+    ...ids.filter(i => !rows.some(r => r.id === i))
+  ];
+  if (missing.length > 0) {
+    throw httpError(400, 'UnknownPermission', `Permisos inexistentes: ${missing.join(', ')}`);
+  }
 
-  if (Array.isArray(permissionCodesOrIds) && permissionCodesOrIds.length > 0) {
-    for (const item of permissionCodesOrIds) {
-      let permId = null;
-      if (typeof item === 'number') {
-        permId = item;
-      } else {
-        const [rows] = await pool.execute(
-          'SELECT `id` FROM `permiso` WHERE `codigo` = ?',
-          [String(item).trim()]
-        );
-        if (rows.length > 0) {
-          permId = rows[0].id;
-        }
-      }
+  if (rol.nombre === 'ADMIN' && !rows.some(r => r.codigo === 'usuarios:administrar')) {
+    throw httpError(400, 'AdminLockout', 'El rol ADMIN debe conservar el permiso usuarios:administrar');
+  }
 
-      if (permId) {
-        await pool.execute(
-          'INSERT IGNORE INTO `rol_permiso` (`rol_id`, `permiso_id`) VALUES (?, ?)',
-          [roleId, permId]
-        );
-      }
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.execute('DELETE FROM `rol_permiso` WHERE `rol_id` = ?', [roleId]);
+    if (rows.length > 0) {
+      await conn.query(
+        'INSERT INTO `rol_permiso` (`rol_id`, `permiso_id`) VALUES ?',
+        [rows.map(r => [roleId, r.id])]
+      );
     }
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
   }
 
   return await getRoleById(roleId);
