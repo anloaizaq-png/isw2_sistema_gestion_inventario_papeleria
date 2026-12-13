@@ -24,8 +24,8 @@
 
   const CLAVE_SESION = "ccp_sesion";
   const CLAVE_GATEWAY = "ccp_gateway";
-  // Pantalla de inicio mientras Alertas y Analítica publica la suya: se cambia aquí.
-  const DESTINO_POR_DEFECTO = "../plantilla/panel_principal_cotton_cloud_paper/code.html";
+  // Pantalla de inicio: el panel de Alertas y Analítica.
+  const DESTINO_POR_DEFECTO = "../alertas/";
   const PASSWORD_MIN = 8;
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

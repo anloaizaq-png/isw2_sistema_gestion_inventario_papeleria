@@ -45,7 +45,7 @@ Usuario inicial: `admin@cottoncloud.com` / `Admin1234*`.
 
 | Parámetro | Uso |
 | :--- | :--- |
-| `?volver=<ruta>` | Pantalla a la que se vuelve después de iniciar sesión. Solo se aceptan rutas del mismo sitio: una URL externa se ignora para que el enlace no sirva para redirigir a otra página. Por defecto va al panel principal. |
+| `?volver=<ruta>` | Pantalla a la que se vuelve después de iniciar sesión. Solo se aceptan rutas del mismo sitio: una URL externa se ignora para que el enlace no sirva para redirigir a otra página. Por defecto va al panel de Alertas y Analítica (`../alertas/`). |
 | `?sesion=expirada` | Muestra "Tu sesión terminó. Vuelve a iniciar sesión para continuar." |
 | `?token=<código>` | Abre directamente "Restablecer contraseña". |
 | `?gateway=<url>` | URL del Gateway (se recuerda). |
@@ -66,7 +66,7 @@ const volver = location.pathname + location.search;
 location.href = "../inicio-sesion/?sesion=expirada&volver=" + encodeURIComponent(volver);
 ```
 
-El destino por defecto (`DESTINO_POR_DEFECTO` en `inicio-sesion.js`) apunta al panel principal de la plantilla; cuando Alertas y Analítica publique su panel basta con cambiar esa constante.
+El destino por defecto (`DESTINO_POR_DEFECTO` en `inicio-sesion.js`) es el panel de Alertas y Analítica (`../alertas/`).
 
 ## Seguridad
 
