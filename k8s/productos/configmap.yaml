@@ -1,0 +1,17 @@
+# Componente: productos | Responsable: Angie | Plantilla común: k8s/README.md
+# Variables NO sensibles del servicio (RNF14: configuración externa, sin cambiar el código)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: productos-config
+  namespace: cotton-cloud-paper
+  labels:
+    app: productos-service
+    componente: productos
+    sistema: cotton-cloud-paper
+data:
+  PORT: "8080"
+  DB_HOST: "db-productos"
+  DB_PORT: "3306"
+  DB_NAME: "productos"
+  DB_USER: "productos_user"

@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,[PC-06] (preparación) POST /api/productos,HTTPError('502 Server Error: Bad Gateway for url: [PC-06] (preparación) POST /api/productos'),1,2026-12-12T23:11:42Z,2026-12-12T23:11:42Z

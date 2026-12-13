@@ -10,7 +10,7 @@ Python 3.11, FastAPI, SQLAlchemy 2.x, PyMySQL, MySQL 8 (base de datos propia `pr
 - `GET /api/productos` (paginado, con filtros por categoría, proveedor y estado)
 - `GET /api/productos/buscar` (por código, código de barras, nombre, categoría, marca y proveedor)
 - `GET | PUT | PATCH | DELETE /api/productos/{id}` (`DELETE` es una baja lógica: el producto queda `inactivo`)
-- `GET | POST /api/productos/categorias`
+- `GET | POST /api/productos/categorias` (`GET` paginado con `page` y `limit`, igual que `GET /api/productos`)
 - `GET | PUT | DELETE /api/productos/categorias/{id}`
 - `GET /health`
 

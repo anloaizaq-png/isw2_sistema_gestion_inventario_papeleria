@@ -5,9 +5,19 @@ Cotton Cloud Paper
 Los 15 escenarios corresponden a la Tabla 23 del documento de la Entrega 2.
 Cada escenario se ejecuta por separado con --tags (ver README_alertas_analitica.md).
 
+Todas las peticiones pasan por el API Gateway con autenticación JWT:
+  - Antes de iniciar, el test hace login una sola vez (POST /api/auth/login) y
+    comparte el accessToken entre todos los usuarios simulados.
+  - El token dura 15 minutos; se renueva automáticamente antes de vencer
+    (TOKEN_RENOVAR_SEG) o si el Gateway responde 401.
+  - El login no cuenta en las estadísticas de Locust (se hace con requests).
+
 Variables de entorno (opcionales):
-  ALERTAS_HOST    URL base de Alertas y Analítica (por defecto http://localhost:8080, el API Gateway)
-  PRODUCTOS_PERF  Ids de producto con stock en Inventario, separados por coma (por defecto 10,11,12,13,14)
+  ALERTAS_HOST       URL base del API Gateway (por defecto http://localhost:8080)
+  ALERTAS_CORREO     Correo del usuario de pruebas (por defecto el administrador de .env.example)
+  ALERTAS_PASSWORD   Contraseña del usuario de pruebas (por defecto la de .env.example)
+  TOKEN_RENOVAR_SEG  Segundos tras los que se renueva el token (por defecto 600 = 10 min)
+  PRODUCTOS_PERF     Ids de producto con stock en Inventario, separados por coma (por defecto 10,11,12,13,14)
 
 Antes de iniciar, el test crea (si no existen) umbrales para esos productos y una
 temporada llamada "PERF Temporada", y ejecuta una evaluación para tener alertas.
@@ -16,6 +26,7 @@ A03 y A04 registran un fallo "sin datos de prueba" en lugar de consultar ids fal
 """
 import os
 import random
+import threading
 import time
 import uuid
 from datetime import date, datetime, timezone
@@ -23,7 +34,10 @@ from datetime import date, datetime, timezone
 import requests
 from locust import HttpUser, between, events, tag, task
 
-ALERTAS_HOST = os.getenv("ALERTAS_HOST", "http://localhost:8080")
+ALERTAS_HOST = os.getenv("ALERTAS_HOST", "http://localhost:8080").rstrip("/")
+ALERTAS_CORREO = os.getenv("ALERTAS_CORREO", "admin@cottoncloud.com")
+ALERTAS_PASSWORD = os.getenv("ALERTAS_PASSWORD", "Admin1234*")
+TOKEN_RENOVAR_SEG = int(os.getenv("TOKEN_RENOVAR_SEG", "600"))
 PRODUCTOS_PERF = [int(p) for p in os.getenv("PRODUCTOS_PERF", "10,11,12,13,14").split(",")]
 
 ESTADOS_ALERTA = ("pendiente", "en_gestion", "atendida", "descartada")
@@ -46,17 +60,96 @@ def _hoy():
 
 
 # ---------------------------------------------------------------------------
+# Autenticación con el API Gateway (un solo token compartido)
+# ---------------------------------------------------------------------------
+TOKEN = {"valor": None, "obtenido": 0.0, "ultimo_fallo": 0.0}
+_LOCK_TOKEN = threading.Lock()
+
+# Tras un login fallido no se reintenta antes de este tiempo, para no
+# activar el bloqueo por intentos fallidos del Gateway (5 intentos).
+ESPERA_TRAS_FALLO_SEG = 30
+
+
+def _token_vigente():
+    return TOKEN["valor"] is not None and time.monotonic() - TOKEN["obtenido"] < TOKEN_RENOVAR_SEG
+
+
+def _login():
+    """POST /api/auth/login y guarda data.accessToken."""
+    r = requests.post(
+        f"{ALERTAS_HOST}/api/auth/login",
+        json={"correo": ALERTAS_CORREO, "password": ALERTAS_PASSWORD},
+        timeout=10,
+    )
+    if r.status_code != 200:
+        raise RuntimeError(f"El login respondió HTTP {r.status_code}: {r.text[:200]}")
+    token = (r.json().get("data") or {}).get("accessToken")
+    if not token:
+        raise RuntimeError("La respuesta del login no trae data.accessToken")
+    TOKEN["valor"] = token
+    TOKEN["obtenido"] = time.monotonic()
+
+
+def _token():
+    """Devuelve un token vigente; inicia sesión o lo renueva si hace falta."""
+    if _token_vigente():
+        return TOKEN["valor"]
+    with _LOCK_TOKEN:
+        if _token_vigente():  # otro usuario ya lo renovó mientras esperábamos
+            return TOKEN["valor"]
+        if time.monotonic() - TOKEN["ultimo_fallo"] < ESPERA_TRAS_FALLO_SEG:
+            return None
+        try:
+            _login()
+            print(f"[token] Sesión iniciada en el Gateway como {ALERTAS_CORREO}")
+        except Exception as exc:  # noqa: BLE001
+            TOKEN["valor"] = None
+            TOKEN["ultimo_fallo"] = time.monotonic()
+            print(f"[ERROR] No se pudo iniciar sesión en el Gateway: {exc}")
+            return None
+    return TOKEN["valor"]
+
+
+def _invalidar_token():
+    """Obliga a renovar el token en la siguiente petición (tras un 401)."""
+    TOKEN["obtenido"] = 0.0
+
+
+def _auth(extra=None):
+    """Cabeceras con Authorization: Bearer <token> y, opcionalmente, otras."""
+    cabeceras = {}
+    token = _token()
+    if token:
+        cabeceras["Authorization"] = f"Bearer {token}"
+    if extra:
+        cabeceras.update(extra)
+    return cabeceras
+
+
+def _revisar_401(response):
+    """Si el Gateway rechazó el token, lo marca para renovarlo. Devuelve True si fue 401."""
+    if response.status_code == 401:
+        _invalidar_token()
+        response.failure(f"HTTP 401 (token rechazado, se renovará): {response.text[:200]}")
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
 # Preparación de datos de prueba (idempotente)
 # ---------------------------------------------------------------------------
 def _get_json(url, params=None):
     """GET que exige respuesta 200; si no, lanza un error para reintentar."""
-    r = requests.get(url, params=params, timeout=10)
+    r = requests.get(url, params=params, headers=_auth(), timeout=10)
     if r.status_code != 200:
         raise RuntimeError(f"GET {url} respondió {r.status_code}")
     return r.json()
 
 
 def _preparar():
+    if _token() is None:
+        raise RuntimeError("No hay token: revisa ALERTAS_CORREO y ALERTAS_PASSWORD")
+
     # Umbrales para los productos de prueba (solo si el producto aún no tiene uno activo)
     umbrales = _get_json(f"{ALERTAS_HOST}/api/alertas/umbrales")
     con_umbral = {u["producto_id"] for u in umbrales if u["activo"]}
@@ -65,6 +158,7 @@ def _preparar():
             requests.post(
                 f"{ALERTAS_HOST}/api/alertas/umbrales",
                 json={"producto_id": producto_id, "stock_minimo": 5},
+                headers=_auth(),
                 timeout=10,
             )
 
@@ -81,6 +175,7 @@ def _preparar():
                 "fecha_fin": date(hoy.year, 12, 31).isoformat(),
                 "multiplicador": 1,
             },
+            headers=_auth(),
             timeout=10,
         )
         if r.status_code != 201:
@@ -89,7 +184,7 @@ def _preparar():
     DATOS["temporada"] = existente["id"]
 
     # Una evaluación para que existan alertas y sugerencias (si Inventario responde)
-    requests.post(f"{ALERTAS_HOST}/api/alertas/evaluar", timeout=10)
+    requests.post(f"{ALERTAS_HOST}/api/alertas/evaluar", headers=_auth(), timeout=10)
     alertas = _get_json(f"{ALERTAS_HOST}/api/alertas/", params={"limite": 100})
     DATOS["alertas"] = [a["id"] for a in alertas["items"]]
 
@@ -123,6 +218,8 @@ def _sin_datos(nombre):
 
 def _verificar(response, codigos_ok, validar=None):
     """Marca la respuesta como correcta solo si el código HTTP y el contenido son los esperados."""
+    if _revisar_401(response):
+        return
     if response.status_code not in codigos_ok:
         response.failure(f"HTTP {response.status_code}: {response.text[:200]}")
         return
@@ -186,7 +283,11 @@ class AlertasUser(HttpUser):
                     return f"Tipo inesperado: {alerta['tipo']}"
 
         with self.client.get(
-            "/api/alertas/", params=filtro, name="[A01/02/15] GET /api/alertas/", catch_response=True
+            "/api/alertas/",
+            params=filtro,
+            headers=_auth(),
+            name="[A01/02/15] GET /api/alertas/",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
@@ -207,14 +308,21 @@ class AlertasUser(HttpUser):
                 return f"Se pidió la alerta {alerta_id} y llegó otra"
 
         with self.client.get(
-            f"/api/alertas/{alerta_id}", name="[A03] GET /api/alertas/{id}", catch_response=True
+            f"/api/alertas/{alerta_id}",
+            headers=_auth(),
+            name="[A03] GET /api/alertas/{id}",
+            catch_response=True,
         ) as r:
             _verificar(r, (esperado,), validar)
 
     @tag("A04", "A15")
     @task
     def a04_cambio_estado(self):
-        """A04: PATCH /api/alertas/{id}/estado - el estado queda actualizado."""
+        """A04: PATCH /api/alertas/{id}/estado - el estado queda actualizado.
+
+        A través del Gateway, X-User-Id lo pone el Gateway con el usuario del token;
+        aquí se envía también para que la prueba funcione igual contra el servicio directo.
+        """
         alerta_id = _id_alerta()
         if alerta_id is None:
             _sin_datos("[A04/15] sin alertas de prueba")
@@ -234,14 +342,17 @@ class AlertasUser(HttpUser):
         with self.client.patch(
             f"/api/alertas/{alerta_id}/estado",
             json={"estado": estado},
-            headers={"X-User-Id": str(usuario)},
+            headers=_auth({"X-User-Id": str(usuario)}),
             name="[A04/15] PATCH /api/alertas/{id}/estado",
             catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
         with self.client.get(
-            f"/api/alertas/{alerta_id}", name="[A04/15] GET tras el cambio", catch_response=True
+            f"/api/alertas/{alerta_id}",
+            headers=_auth(),
+            name="[A04/15] GET tras el cambio",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), lambda resp: None if resp.json()["estado"] in ESTADOS_ALERTA else "Estado inválido")
 
@@ -256,7 +367,10 @@ class AlertasUser(HttpUser):
                 return "Faltan productos_evaluados o alertas_generadas"
 
         with self.client.post(
-            "/api/alertas/evaluar", name="[A05] POST /api/alertas/evaluar", catch_response=True
+            "/api/alertas/evaluar",
+            headers=_auth(),
+            name="[A05] POST /api/alertas/evaluar",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
@@ -272,6 +386,7 @@ class AlertasUser(HttpUser):
             with self.client.get(
                 "/api/alertas/",
                 params={"estado": estado, "limite": 100},
+                headers=_auth(),
                 name="[A05] GET alertas abiertas (duplicados)",
                 catch_response=True,
             ) as r:
@@ -287,8 +402,13 @@ class AlertasUser(HttpUser):
                 return "El error no tiene el formato {codigo, mensaje}"
 
         with self.client.post(
-            "/api/alertas/evaluar", name="[A06] POST /api/alertas/evaluar (sin Inventario)", catch_response=True
+            "/api/alertas/evaluar",
+            headers=_auth(),
+            name="[A06] POST /api/alertas/evaluar (sin Inventario)",
+            catch_response=True,
         ) as r:
+            if _revisar_401(r):
+                return
             if r.status_code == 503:
                 error = validar_503(r)
                 r.failure(error) if error else r.success()
@@ -310,7 +430,10 @@ class AlertasUser(HttpUser):
                     return f"Umbral con stock_minimo negativo: {u}"
 
         with self.client.get(
-            "/api/alertas/umbrales", name="[A07/15] GET /api/alertas/umbrales", catch_response=True
+            "/api/alertas/umbrales",
+            headers=_auth(),
+            name="[A07/15] GET /api/alertas/umbrales",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
@@ -329,8 +452,14 @@ class AlertasUser(HttpUser):
             esperado = 201
 
         with self.client.post(
-            "/api/alertas/umbrales", json=cuerpo, name="[A08/15] POST /api/alertas/umbrales", catch_response=True
+            "/api/alertas/umbrales",
+            json=cuerpo,
+            headers=_auth(),
+            name="[A08/15] POST /api/alertas/umbrales",
+            catch_response=True,
         ) as r:
+            if _revisar_401(r):
+                return
             if r.status_code != esperado:
                 r.failure(f"HTTP {r.status_code}, se esperaba {esperado}: {r.text[:200]}")
                 return
@@ -357,6 +486,7 @@ class AlertasUser(HttpUser):
         with self.client.get(
             "/api/alertas/analitica/rotacion",
             params=_rango_mes(),
+            headers=_auth(),
             name="[A09/10/15] GET /analitica/rotacion",
             catch_response=True,
         ) as r:
@@ -378,7 +508,10 @@ class AlertasUser(HttpUser):
                 return "La clasificación cambió entre usuarios"
 
         with self.client.get(
-            "/api/alertas/analitica/clasificacion-abc", name="[A11] GET /analitica/clasificacion-abc", catch_response=True
+            "/api/alertas/analitica/clasificacion-abc",
+            headers=_auth(),
+            name="[A11] GET /analitica/clasificacion-abc",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
@@ -393,7 +526,10 @@ class AlertasUser(HttpUser):
                     return f"Producto fuera del margen del 25 %: {p}"
 
         with self.client.get(
-            "/api/alertas/analitica/proximos-agotarse", name="[A12] GET /analitica/proximos-agotarse", catch_response=True
+            "/api/alertas/analitica/proximos-agotarse",
+            headers=_auth(),
+            name="[A12] GET /analitica/proximos-agotarse",
+            catch_response=True,
         ) as r:
             _verificar(r, (200,), validar)
 
@@ -414,6 +550,7 @@ class AlertasUser(HttpUser):
         with self.client.get(
             "/api/alertas/analitica/demanda-temporada",
             params={"temporada_id": temporada_id},
+            headers=_auth(),
             name="[A13] GET /analitica/demanda-temporada",
             catch_response=True,
         ) as r:
@@ -435,6 +572,7 @@ class AlertasUser(HttpUser):
         with self.client.get(
             "/api/alertas/sugerencias-reabastecimiento",
             params={"estado": "pendiente"},
+            headers=_auth(),
             name="[A14/15] GET /sugerencias-reabastecimiento",
             catch_response=True,
         ) as r:

@@ -1,0 +1,2 @@
+NAME                REFERENCE                      TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+productos-service   Deployment/productos-service   cpu: 4%/60%   2         5         2          3m55s

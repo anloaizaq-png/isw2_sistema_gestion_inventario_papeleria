@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,[A11] GET /analitica/clasificacion-abc,"CatchResponseError('HTTP 503: {""codigo"":503,""mensaje"":""Base de datos no disponible""}\n')",1,2026-12-11T04:25:54Z,2026-12-11T04:25:54Z

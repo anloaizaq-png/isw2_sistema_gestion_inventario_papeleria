@@ -1,0 +1,84 @@
+[2026-12-12 21:35:30,782] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 21:35:30,783] adm-Lenovo/INFO/locust.runners: Shape test starting.
+[2026-12-12 21:35:30,783] adm-Lenovo/INFO/locust.runners: Shape worker starting
+[2026-12-12 21:35:30,784] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 10.00 spawn rate
+[2026-12-12 21:35:31,542] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 10.00 per second
+[2026-12-12 21:35:31,544] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 21:37:31,079] adm-Lenovo/INFO/locust.runners: Shape test updating to 25 users at 10.00 spawn rate
+[2026-12-12 21:37:31,080] adm-Lenovo/INFO/locust.runners: Ramping to 25 users at a rate of 10.00 per second
+[2026-12-12 21:37:32,084] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 25} (25 total users)
+[2026-12-12 21:39:31,163] adm-Lenovo/INFO/locust.runners: Shape test updating to 50 users at 10.00 spawn rate
+[2026-12-12 21:39:31,164] adm-Lenovo/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
+[2026-12-12 21:39:33,172] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 50} (50 total users)
+[2026-12-12 21:41:31,695] adm-Lenovo/INFO/locust.runners: Shape test updating to 75 users at 10.00 spawn rate
+[2026-12-12 21:41:31,696] adm-Lenovo/INFO/locust.runners: Ramping to 75 users at a rate of 10.00 per second
+[2026-12-12 21:41:33,707] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 75} (75 total users)
+[2026-12-12 21:43:31,288] adm-Lenovo/INFO/locust.runners: Shape test updating to 100 users at 10.00 spawn rate
+[2026-12-12 21:43:31,289] adm-Lenovo/INFO/locust.runners: Ramping to 100 users at a rate of 10.00 per second
+[2026-12-12 21:43:33,302] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 100} (100 total users)
+[2026-12-12 21:45:31,093] adm-Lenovo/INFO/locust.runners: Shape test updating to 150 users at 10.00 spawn rate
+[2026-12-12 21:45:31,094] adm-Lenovo/INFO/locust.runners: Ramping to 150 users at a rate of 10.00 per second
+[2026-12-12 21:45:35,119] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 150} (150 total users)
+[2026-12-12 21:47:31,761] adm-Lenovo/INFO/locust.runners: Shape test updating to 200 users at 10.00 spawn rate
+[2026-12-12 21:47:31,763] adm-Lenovo/INFO/locust.runners: Ramping to 200 users at a rate of 10.00 per second
+[2026-12-12 21:47:35,782] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 200} (200 total users)
+[2026-12-12 21:49:31,315] adm-Lenovo/INFO/locust.runners: Shape test updating to 300 users at 10.00 spawn rate
+[2026-12-12 21:49:31,315] adm-Lenovo/INFO/locust.runners: Ramping to 300 users at a rate of 10.00 per second
+[2026-12-12 21:49:40,353] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 300} (300 total users)
+[2026-12-12 21:51:30,955] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 50.00 spawn rate
+[2026-12-12 21:51:30,956] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 50.00 per second
+[2026-12-12 21:51:35,983] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 21:53:31,390] adm-Lenovo/INFO/locust.runners: Shape test stopping
+[2026-12-12 21:53:31,506] adm-Lenovo/INFO/locust.main: Shape test completed, shutting down
+[2026-12-12 21:53:31,597] adm-Lenovo/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [PC-09/15] GET /api/productos                                                  81631    20(0.02%) |   1045      11    6574    710 |   75.54        0.02
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     81631    20(0.02%) |   1045      11    6574    710 |   75.54        0.02
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [PC-09/15] GET /api/productos                                                         710   1400   1600   1800   2600   2900   3400   4100   5500   6100   6574  81631
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            710   1400   1600   1800   2600   2900   3400   4100   5500   6100   6574  81631
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:37:31.140Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:37:31.159Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:39:59.868Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:42:47.510Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:43:07.962Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:43:07.963Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:43:08.068Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:44:51.667Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:44:51.694Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:50:52.369Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:50:52.458Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.341Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.343Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.342Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.384Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.385Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:04.390Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:10.261Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:10.267Z","details":{"service":"productos-service","code"
+1                  GET [PC-09/15] GET /api/productos: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'productos-service'","timestamp":"2026-12-13T02:51:10.270Z","details":{"service":"productos-service","code"
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[datos de prueba] productos=99 proveedores=100 bodega=1
+
+[fases] estres: resultados por fase en docs/pruebas-rendimiento/resultados/productos-compras/despues/PC-09_escalones.csv
+  10 usuarios                  rps=29.7    media=37     p95=69     errores=0.0% cumple=si
+  25 usuarios                  rps=68.3    media=62     p95=174    errores=0.0% cumple=si
+  50 usuarios                  rps=94.3    media=226    p95=444    errores=0.01% cumple=si
+  75 usuarios                  rps=95.7    media=482    p95=695    errores=0.04% cumple=si
+  100 usuarios                 rps=83.7    media=883    p95=1569   errores=0.02% cumple=si
+  150 usuarios                 rps=87.3    media=1413   p95=2617   errores=0.0% cumple=no
+  200 usuarios                 rps=98.8    media=1723   p95=2167   errores=0.0% cumple=no
+  300 usuarios                 rps=92.3    media=2947   p95=4511   errores=0.11% cumple=no
+  recuperacion (10 usuarios)   rps=30.6    media=27     p95=48     errores=0.0% cumple=si
+  Último escalón que cumple RNF06 sin interrupción: 100 usuarios

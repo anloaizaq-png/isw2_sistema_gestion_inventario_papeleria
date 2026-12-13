@@ -1,0 +1,1271 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cotton Cloud Paper - Microservicio Inventario",
+    "description": "Microservicio de gesti\u00f3n de inventarios, bodegas, existencias, traslados y movimientos",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/inventario/stock": {
+      "get": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Consultar Stock",
+        "description": "Consulta existencias con filtros opcionales producto_id y bodega_id.",
+        "operationId": "consultar_stock_api_inventario_stock_get",
+        "parameters": [
+          {
+            "name": "producto_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por ID de producto",
+              "title": "Producto Id"
+            },
+            "description": "Filtro opcional por ID de producto"
+          },
+          {
+            "name": "bodega_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por ID de bodega",
+              "title": "Bodega Id"
+            },
+            "description": "Filtro opcional por ID de bodega"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExistenciaResponse"
+                  },
+                  "title": "Response Consultar Stock Api Inventario Stock Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/disponibilidad": {
+      "get": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Verificar Disponibilidad",
+        "description": "Verifica si cantidad - cantidad_reservada >= cantidad solicitada.",
+        "operationId": "verificar_disponibilidad_api_inventario_disponibilidad_get",
+        "parameters": [
+          {
+            "name": "producto_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "ID del producto a verificar",
+              "title": "Producto Id"
+            },
+            "description": "ID del producto a verificar"
+          },
+          {
+            "name": "bodega_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "ID de la bodega a consultar",
+              "title": "Bodega Id"
+            },
+            "description": "ID de la bodega a consultar"
+          },
+          {
+            "name": "cantidad",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Cantidad requerida a verificar",
+              "title": "Cantidad"
+            },
+            "description": "Cantidad requerida a verificar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisponibilidadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/bodegas": {
+      "get": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Listar Bodegas",
+        "description": "Lista todas las bodegas registradas.",
+        "operationId": "listar_bodegas_api_inventario_bodegas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BodegaResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Bodegas Api Inventario Bodegas Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Crear Bodega",
+        "description": "Crea una nueva bodega.",
+        "operationId": "crear_bodega_api_inventario_bodegas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodegaCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodegaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/movimientos": {
+      "get": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Listar Movimientos",
+        "description": "Historial de movimientos con filtros opcionales.",
+        "operationId": "listar_movimientos_api_inventario_movimientos_get",
+        "parameters": [
+          {
+            "name": "producto_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por ID de producto",
+              "title": "Producto Id"
+            },
+            "description": "Filtro opcional por ID de producto"
+          },
+          {
+            "name": "bodega_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por ID de bodega",
+              "title": "Bodega Id"
+            },
+            "description": "Filtro opcional por ID de bodega"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por tipo de movimiento",
+              "title": "Tipo"
+            },
+            "description": "Filtro opcional por tipo de movimiento"
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional por fecha",
+              "title": "Fecha"
+            },
+            "description": "Filtro opcional por fecha"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovimientoResponse"
+                  },
+                  "title": "Response Listar Movimientos Api Inventario Movimientos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Registrar Movimiento",
+        "description": "Registra entradas y ajustes autorizados de inventario.\nValida producto con Productos antes de registrar movimientos iniciales.\nIdempotente con base en operacion_id.",
+        "operationId": "registrar_movimiento_api_inventario_movimientos_post",
+        "parameters": [
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovimientoCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimientoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/descuentos": {
+      "post": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Descontar Stock",
+        "description": "Descuenta unidades por venta confirmada con bloqueo pesimista e idempotencia.\nCero stock negativo garantizado (retorna 409 si stock insuficiente).",
+        "operationId": "descontar_stock_api_inventario_descuentos_post",
+        "parameters": [
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescuentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescuentoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/devoluciones": {
+      "post": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Reintegrar Stock",
+        "description": "Reintegra unidades al inventario por devoluci\u00f3n con idempotencia.",
+        "operationId": "reintegrar_stock_api_inventario_devoluciones_post",
+        "parameters": [
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolucionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevolucionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventario/traslados": {
+      "post": {
+        "tags": [
+          "inventario"
+        ],
+        "summary": "Trasladar Stock",
+        "description": "Traslada existencias entre bodegas con bloqueo pesimista y prevenci\u00f3n de deadlocks.\nRechaza con 409 si la bodega de origen no cuenta con existencias suficientes.",
+        "operationId": "trasladar_stock_api_inventario_traslados_post",
+        "parameters": [
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrasladoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrasladoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "description": "As\u00edncrono y sin E/S: se atiende en el bucle de eventos aunque todos los hilos del\nthreadpool est\u00e9n ocupados con peticiones lentas, as\u00ed las sondas de Kubernetes no\nmatan el pod por una saturaci\u00f3n pasajera.\n\nEndpoint para verificaci\u00f3n de salud HTTP del servicio.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "info"
+        ],
+        "summary": "Root",
+        "description": "Informaci\u00f3n general del servicio.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BodegaCreate": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Nombre",
+            "description": "Nombre de la bodega"
+          },
+          "ubicacion": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Ubicacion",
+            "description": "Ubicaci\u00f3n f\u00edsica de la bodega"
+          },
+          "activa": {
+            "type": "boolean",
+            "title": "Activa",
+            "description": "Estado de la bodega (activa o inactiva)",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "ubicacion"
+        ],
+        "title": "BodegaCreate"
+      },
+      "BodegaResponse": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Nombre",
+            "description": "Nombre de la bodega"
+          },
+          "ubicacion": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Ubicacion",
+            "description": "Ubicaci\u00f3n f\u00edsica de la bodega"
+          },
+          "activa": {
+            "type": "boolean",
+            "title": "Activa",
+            "description": "Estado de la bodega (activa o inactiva)",
+            "default": true
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "ubicacion",
+          "id"
+        ],
+        "title": "BodegaResponse"
+      },
+      "DescuentoRequest": {
+        "properties": {
+          "operacion_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operacion Id",
+            "description": "Identificador \u00fanico de la operaci\u00f3n para idempotencia"
+          },
+          "venta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venta Id",
+            "description": "ID l\u00f3gico de la venta asociada"
+          },
+          "producto_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Producto Id",
+            "description": "ID l\u00f3gico del producto"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Id",
+            "description": "ID de la bodega"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad de unidades a descontar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operacion_id",
+          "producto_id",
+          "bodega_id",
+          "cantidad"
+        ],
+        "title": "DescuentoRequest"
+      },
+      "DescuentoResponse": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "operacion_id": {
+            "type": "string",
+            "title": "Operacion Id"
+          },
+          "venta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Venta Id"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "cantidad_descontada": {
+            "type": "integer",
+            "title": "Cantidad Descontada"
+          },
+          "nuevo_stock": {
+            "type": "integer",
+            "title": "Nuevo Stock"
+          },
+          "idempotente": {
+            "type": "boolean",
+            "title": "Idempotente",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje",
+          "operacion_id",
+          "producto_id",
+          "bodega_id",
+          "cantidad_descontada",
+          "nuevo_stock"
+        ],
+        "title": "DescuentoResponse"
+      },
+      "DevolucionRequest": {
+        "properties": {
+          "operacion_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operacion Id",
+            "description": "Identificador \u00fanico para idempotencia"
+          },
+          "devolucion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devolucion Id",
+            "description": "ID l\u00f3gico de la devoluci\u00f3n asociada"
+          },
+          "producto_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Producto Id",
+            "description": "ID l\u00f3gico del producto"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Id",
+            "description": "ID de la bodega"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad de unidades a reintegrar"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo",
+            "description": "Motivo de la devoluci\u00f3n"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operacion_id",
+          "producto_id",
+          "bodega_id",
+          "cantidad"
+        ],
+        "title": "DevolucionRequest"
+      },
+      "DevolucionResponse": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "operacion_id": {
+            "type": "string",
+            "title": "Operacion Id"
+          },
+          "devolucion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devolucion Id"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "cantidad_reintegrada": {
+            "type": "integer",
+            "title": "Cantidad Reintegrada"
+          },
+          "nuevo_stock": {
+            "type": "integer",
+            "title": "Nuevo Stock"
+          },
+          "idempotente": {
+            "type": "boolean",
+            "title": "Idempotente",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje",
+          "operacion_id",
+          "producto_id",
+          "bodega_id",
+          "cantidad_reintegrada",
+          "nuevo_stock"
+        ],
+        "title": "DevolucionResponse"
+      },
+      "DisponibilidadResponse": {
+        "properties": {
+          "disponible": {
+            "type": "boolean",
+            "title": "Disponible"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "cantidad_solicitada": {
+            "type": "integer",
+            "title": "Cantidad Solicitada"
+          },
+          "stock_disponible": {
+            "type": "integer",
+            "title": "Stock Disponible"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          },
+          "cantidad_reservada": {
+            "type": "integer",
+            "title": "Cantidad Reservada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "disponible",
+          "producto_id",
+          "bodega_id",
+          "cantidad_solicitada",
+          "stock_disponible",
+          "cantidad",
+          "cantidad_reservada"
+        ],
+        "title": "DisponibilidadResponse"
+      },
+      "ExistenciaResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          },
+          "cantidad_reservada": {
+            "type": "integer",
+            "title": "Cantidad Reservada"
+          },
+          "stock_minimo": {
+            "type": "integer",
+            "title": "Stock Minimo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "producto_id",
+          "bodega_id",
+          "cantidad",
+          "cantidad_reservada",
+          "stock_minimo"
+        ],
+        "title": "ExistenciaResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MovimientoCreate": {
+        "properties": {
+          "operacion_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operacion Id",
+            "description": "Identificador \u00fanico para idempotencia"
+          },
+          "producto_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Producto Id",
+            "description": "ID l\u00f3gico del producto"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Id",
+            "description": "ID de la bodega"
+          },
+          "tipo": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Tipo",
+            "description": "Tipo de movimiento (ENTRADA, AJUSTE, etc.)"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad de unidades a ingresar o ajustar"
+          },
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id",
+            "description": "ID l\u00f3gico del usuario (opcional si viene en X-User-Id)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operacion_id",
+          "producto_id",
+          "bodega_id",
+          "tipo",
+          "cantidad"
+        ],
+        "title": "MovimientoCreate"
+      },
+      "MovimientoResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "existencia_id": {
+            "type": "integer",
+            "title": "Existencia Id"
+          },
+          "bodega_id": {
+            "type": "integer",
+            "title": "Bodega Id"
+          },
+          "traslado_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traslado Id"
+          },
+          "operacion_id": {
+            "type": "string",
+            "title": "Operacion Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          },
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "existencia_id",
+          "bodega_id",
+          "operacion_id",
+          "tipo",
+          "cantidad",
+          "fecha"
+        ],
+        "title": "MovimientoResponse"
+      },
+      "TrasladoRequest": {
+        "properties": {
+          "producto_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Producto Id",
+            "description": "ID l\u00f3gico del producto"
+          },
+          "bodega_origen_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Origen Id",
+            "description": "ID de la bodega de origen"
+          },
+          "bodega_destino_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Bodega Destino Id",
+            "description": "ID de la bodega de destino"
+          },
+          "cantidad": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cantidad",
+            "description": "Cantidad a trasladar"
+          },
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id",
+            "description": "ID l\u00f3gico del usuario"
+          },
+          "operacion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacion Id",
+            "description": "ID de operaci\u00f3n para idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "producto_id",
+          "bodega_origen_id",
+          "bodega_destino_id",
+          "cantidad"
+        ],
+        "title": "TrasladoRequest"
+      },
+      "TrasladoResponse": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "traslado_id": {
+            "type": "integer",
+            "title": "Traslado Id"
+          },
+          "operacion_id": {
+            "type": "string",
+            "title": "Operacion Id"
+          },
+          "producto_id": {
+            "type": "integer",
+            "title": "Producto Id"
+          },
+          "bodega_origen_id": {
+            "type": "integer",
+            "title": "Bodega Origen Id"
+          },
+          "bodega_destino_id": {
+            "type": "integer",
+            "title": "Bodega Destino Id"
+          },
+          "cantidad": {
+            "type": "integer",
+            "title": "Cantidad"
+          },
+          "stock_origen": {
+            "type": "integer",
+            "title": "Stock Origen"
+          },
+          "stock_destino": {
+            "type": "integer",
+            "title": "Stock Destino"
+          },
+          "idempotente": {
+            "type": "boolean",
+            "title": "Idempotente",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje",
+          "traslado_id",
+          "operacion_id",
+          "producto_id",
+          "bodega_origen_id",
+          "bodega_destino_id",
+          "cantidad",
+          "stock_origen",
+          "stock_destino"
+        ],
+        "title": "TrasladoResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

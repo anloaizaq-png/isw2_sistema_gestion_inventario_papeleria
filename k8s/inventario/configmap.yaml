@@ -1,0 +1,23 @@
+# Componente: inventario | Responsable: Ana | Plantilla común: k8s/README.md
+# Variables NO sensibles del servicio (RNF14: configuración externa, sin cambiar el código)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventario-config
+  namespace: cotton-cloud-paper
+  labels:
+    app: inventario-service
+    componente: inventario
+    sistema: cotton-cloud-paper
+data:
+  PORT: "8080"
+  DB_HOST: "db-inventario"
+  DB_PORT: "3306"
+  DB_NAME: "inventario"
+  DB_USER: "inventario_user"
+  PRODUCTOS_URL: "http://productos-service:8080"
+  # Pool de conexiones POR RÉPLICA (RNF05). Con el máximo del HPA (6 réplicas):
+  # 6 x (5 + 10) = 90 conexiones, por debajo del max-connections=250 de db-inventario.
+  DB_POOL_SIZE: "5"
+  DB_MAX_OVERFLOW: "10"
+  DB_POOL_TIMEOUT: "10"

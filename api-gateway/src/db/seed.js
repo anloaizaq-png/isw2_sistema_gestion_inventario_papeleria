@@ -12,44 +12,50 @@ const ROLES = [
   { nombre: 'ANALISTA', descripcion: 'Analista con acceso a reportes, alertas e indicadores' }
 ];
 
-// Permisos base requeridos por la especificación
+// Módulos de negocio enrutados por el Gateway (prefijo /api/<modulo>)
+const MODULOS = [
+  { codigo: 'productos', nombre: 'productos y categorías' },
+  { codigo: 'inventario', nombre: 'inventario, existencias y movimientos' },
+  { codigo: 'ventas', nombre: 'ventas y pedidos' },
+  { codigo: 'compras', nombre: 'proveedores y órdenes de compra' },
+  { codigo: 'alertas', nombre: 'alertas y analítica' }
+];
+
+// Catálogo de permisos: administración de usuarios + lectura/escritura por módulo.
+// `<modulo>:leer` autoriza GET/HEAD; `<modulo>:escribir` autoriza POST/PUT/PATCH/DELETE.
 const PERMISOS = [
   { codigo: 'usuarios:administrar', descripcion: 'Administrar usuarios, roles y permisos de acceso' },
-  { codigo: 'productos:*', descripcion: 'Acceso y gestión completa de productos y categorías' },
-  { codigo: 'inventario:*', descripcion: 'Acceso y control de movimientos, stock y almacén' },
-  { codigo: 'ventas:*', descripcion: 'Acceso a registro y consulta de ventas y pedidos' },
-  { codigo: 'compras:*', descripcion: 'Acceso a gestión de proveedores y órdenes de compra' },
-  { codigo: 'alertas:*', descripcion: 'Acceso a alertas de stock y analítica de datos' }
+  ...MODULOS.flatMap(m => [
+    { codigo: `${m.codigo}:leer`, descripcion: `Consultar ${m.nombre}` },
+    { codigo: `${m.codigo}:escribir`, descripcion: `Crear, modificar y eliminar ${m.nombre}` }
+  ])
 ];
+
+// Permisos comodín de versiones anteriores del seed; se eliminan para no dejar
+// accesos de escritura heredados en bases de datos ya inicializadas.
+const PERMISOS_OBSOLETOS = MODULOS.map(m => `${m.codigo}:*`);
+
+const leer = (...mods) => mods.map(m => `${m}:leer`);
+const escribir = (...mods) => mods.map(m => `${m}:escribir`);
 
 // Asignación de permisos por rol
 const ROLE_PERMISOS = {
-  ADMIN: [
-    'usuarios:administrar',
-    'productos:*',
-    'inventario:*',
-    'ventas:*',
-    'compras:*',
-    'alertas:*'
-  ],
+  ADMIN: PERMISOS.map(p => p.codigo),
   OPERADOR_INVENTARIO: [
-    'inventario:*',
-    'productos:*'
+    ...leer('productos', 'inventario', 'alertas'),
+    ...escribir('productos', 'inventario')
   ],
   VENDEDOR: [
-    'ventas:*',
-    'productos:*'
+    ...leer('productos', 'inventario', 'ventas'),
+    ...escribir('ventas')
   ],
   COMPRADOR: [
-    'compras:*',
-    'productos:*'
+    ...leer('productos', 'inventario', 'compras'),
+    ...escribir('compras')
   ],
   ANALISTA: [
-    'alertas:*',
-    'productos:*',
-    'inventario:*',
-    'ventas:*',
-    'compras:*'
+    ...leer('productos', 'inventario', 'ventas', 'compras', 'alertas'),
+    ...escribir('alertas')
   ]
 };
 
@@ -79,6 +85,9 @@ async function seed(pool) {
     );
   }
 
+  // 2b. Retirar permisos comodín obsoletos (ON DELETE CASCADE limpia rol_permiso)
+  await pool.query('DELETE FROM `permiso` WHERE `codigo` IN (?)', [PERMISOS_OBSOLETOS]);
+
   // 3. Mapear IDs de roles y permisos
   const [dbRoles] = await pool.query('SELECT `id`, `nombre` FROM `rol`');
   const [dbPermisos] = await pool.query('SELECT `id`, `codigo` FROM `permiso`');
@@ -105,7 +114,6 @@ async function seed(pool) {
 
   // 5. Crear o actualizar usuario administrador inicial configurable
   const { name: adminName, email: adminEmail, password: adminPassword } = config.adminSeed;
-  const passwordHash = await bcrypt.hash(adminPassword, 10);
 
   const [existingUsers] = await pool.execute(
     'SELECT `id` FROM `usuario` WHERE `correo` = ?',
@@ -121,6 +129,7 @@ async function seed(pool) {
     );
     console.log(`[SEED] Usuario administrador existente verificado: ${adminEmail} (ID: ${adminUserId})`);
   } else {
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     const [result] = await pool.execute(
       `INSERT INTO \`usuario\` (\`nombre\`, \`correo\`, \`password_hash\`, \`activo\`)
        VALUES (?, ?, ?, TRUE)`,
@@ -146,6 +155,7 @@ async function seed(pool) {
 module.exports = {
   seed,
   ROLES,
+  MODULOS,
   PERMISOS,
   ROLE_PERMISOS
 };

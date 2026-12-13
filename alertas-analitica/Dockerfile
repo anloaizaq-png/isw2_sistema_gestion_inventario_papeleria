@@ -22,5 +22,6 @@ USER appuser
 # Puerto interno del servicio (Entrega 2, Tabla 3)
 EXPOSE 8080
 
-# Servidor de producción con 2 procesos
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${APP_PORT} --workers 2 --access-logfile - app:app"]
+# Servidor de producción con 2 procesos.
+# Sin --access-logfile: cada petición la registra registro.py (RNF10) con X-Request-Id.
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${APP_PORT} --workers 2 app:app"]

@@ -1,0 +1,71 @@
+[2026-12-12 18:18:17,441] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 18:18:17,443] adm-Lenovo/INFO/locust.runners: Shape test starting.
+[2026-12-12 18:18:17,443] adm-Lenovo/INFO/locust.runners: Shape worker starting
+[2026-12-12 18:18:17,444] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 10.00 spawn rate
+[2026-12-12 18:18:18,102] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 10.00 per second
+[2026-12-12 18:18:18,103] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 18:20:17,674] adm-Lenovo/INFO/locust.runners: Shape test updating to 25 users at 10.00 spawn rate
+[2026-12-12 18:20:17,675] adm-Lenovo/INFO/locust.runners: Ramping to 25 users at a rate of 10.00 per second
+[2026-12-12 18:20:18,677] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 25} (25 total users)
+[2026-12-12 18:22:17,941] adm-Lenovo/INFO/locust.runners: Shape test updating to 50 users at 10.00 spawn rate
+[2026-12-12 18:22:17,942] adm-Lenovo/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
+[2026-12-12 18:22:19,946] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 50} (50 total users)
+[2026-12-12 18:24:18,248] adm-Lenovo/INFO/locust.runners: Shape test updating to 75 users at 10.00 spawn rate
+[2026-12-12 18:24:18,248] adm-Lenovo/INFO/locust.runners: Ramping to 75 users at a rate of 10.00 per second
+[2026-12-12 18:24:20,253] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 75} (75 total users)
+[2026-12-12 18:26:17,496] adm-Lenovo/INFO/locust.runners: Shape test updating to 100 users at 10.00 spawn rate
+[2026-12-12 18:26:17,497] adm-Lenovo/INFO/locust.runners: Ramping to 100 users at a rate of 10.00 per second
+[2026-12-12 18:26:19,502] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 100} (100 total users)
+[2026-12-12 18:28:17,766] adm-Lenovo/INFO/locust.runners: Shape test updating to 150 users at 10.00 spawn rate
+[2026-12-12 18:28:17,770] adm-Lenovo/INFO/locust.runners: Ramping to 150 users at a rate of 10.00 per second
+[2026-12-12 18:28:21,779] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 150} (150 total users)
+[2026-12-12 18:30:18,121] adm-Lenovo/INFO/locust.runners: Shape test updating to 200 users at 10.00 spawn rate
+[2026-12-12 18:30:18,121] adm-Lenovo/INFO/locust.runners: Ramping to 200 users at a rate of 10.00 per second
+[2026-12-12 18:30:22,134] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 200} (200 total users)
+[2026-12-12 18:32:17,523] adm-Lenovo/INFO/locust.runners: Shape test updating to 300 users at 10.00 spawn rate
+[2026-12-12 18:32:17,524] adm-Lenovo/INFO/locust.runners: Ramping to 300 users at a rate of 10.00 per second
+[2026-12-12 18:32:26,559] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 300} (300 total users)
+[2026-12-12 18:34:18,009] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 50.00 spawn rate
+[2026-12-12 18:34:18,009] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 50.00 per second
+[2026-12-12 18:34:23,056] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 18:36:17,490] adm-Lenovo/INFO/locust.runners: Shape test stopping
+[2026-12-12 18:36:17,547] adm-Lenovo/INFO/locust.main: Shape test completed, shutting down
+[2026-12-12 18:36:17,638] adm-Lenovo/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [PC-09/15] GET /api/productos                                                  50557  2171(4.29%) |   1856       6   10049   1000 |   46.81        2.01
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     50557  2171(4.29%) |   1856       6   10049   1000 |   46.81        2.01
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [PC-09/15] GET /api/productos                                                        1000   3000   3000   3000   3700   4500  10000  10000  10000  10000  10000  50557
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                           1000   3000   3000   3000   3700   4500  10000  10000  10000  10000  10000  50557
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+2165               GET [PC-09/15] GET /api/productos: HTTP 0:                                                          
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:30:38.658Z","details":{"service":"productos-service","timeo
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:30:38.649Z","details":{"service":"productos-service","timeo
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:30:42.146Z","details":{"service":"productos-service","timeo
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:32:22.557Z","details":{"service":"productos-service","timeo
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:32:22.551Z","details":{"service":"productos-service","timeo
+1                  GET [PC-09/15] GET /api/productos: HTTP 504: {"status":"error","error":"GatewayTimeout","message":"El microservicio 'productos-service' no respondió a tiempo","timestamp":"2026-12-12T23:32:32.975Z","details":{"service":"productos-service","timeo
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[datos de prueba] productos=99 proveedores=3 bodega=1
+
+[fases] estres: resultados por fase en docs/pruebas-rendimiento/resultados/productos-compras/antes/PC-09_escalones.csv
+  10 usuarios                  rps=30.0    media=35     p95=72     errores=0.0% cumple=si
+  25 usuarios                  rps=54.1    media=162    p95=628    errores=0.0% cumple=si
+  50 usuarios                  rps=55.6    media=597    p95=1047   errores=0.0% cumple=si
+  75 usuarios                  rps=62.6    media=899    p95=1686   errores=0.0% cumple=si
+  100 usuarios                 rps=62.4    media=1301   p95=2043   errores=0.0% cumple=no
+  150 usuarios                 rps=37.3    media=3544   p95=10003  errores=94.3% cumple=no
+  200 usuarios                 rps=52.9    media=3428   p95=10003  errores=95.41% cumple=no
+  300 usuarios                 rps=69.8    media=3929   p95=10003  errores=96.3% cumple=no
+  recuperacion (10 usuarios)   rps=7.3     media=1104   p95=3018   errores=41.3% cumple=no
+  Último escalón que cumple RNF06 sin interrupción: 75 usuarios

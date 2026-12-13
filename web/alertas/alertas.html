@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alertas — Alertas y Analítica — Cotton Cloud Paper</title>
+  <!-- Diseño: web/plantilla/panel_principal_cotton_cloud_paper (Cotton Cloud Paper). Datos: API Gateway, /api/alertas (docs/api/alertas-analitica.md). -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../comun/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-blush-canvas text-plum-ink font-body antialiased">
+  <div class="min-h-[1024px] w-full flex bg-blush-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (Shell Parity) -->
+    <aside class="w-72 shrink-0 min-h-[1024px] bg-surface-card border-r border-rose-border flex flex-col justify-between p-5" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-10 h-10 rounded-card bg-cotton-pink border border-rose-border flex items-center justify-center text-rose-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-plum-ink leading-tight">Cotton Cloud Paper</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-mauve-muted">Gestión de Papelería</span>
+          </div>
+        </div>
+
+        <!-- Navigation Modules (6) -->
+        <nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+          <a href="./" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control bg-rose-action text-light-on-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inicio / Analítica</span>
+          </a>
+
+          <a href="../productos/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Productos</span>
+          </a>
+
+          <a href="../inventario/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventario</span>
+          </a>
+
+          <a href="../ventas/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ventas y Pedidos</span>
+          </a>
+
+          <a href="../compras/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Proveedores y Compras</span>
+          </a>
+
+          <a href="../usuarios-roles/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usuarios y Roles</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-4 border-t border-rose-border flex items-center gap-2.5 px-2">
+        <span class="material-symbols-outlined text-[18px] text-rose-primary" aria-hidden="true">dns</span>
+        <span id="pie-gateway" data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted truncate">Gateway</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar (Shell Parity) -->
+      <header class="sticky top-0 z-20 bg-surface-card border-b border-rose-border px-gutter-lg py-3.5 flex items-center justify-between gap-4">
+        <div class="flex-1 max-w-xl">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+            <input id="buscador" type="search" placeholder="Buscar producto o código en esta página..." class="w-full rounded-control border border-rose-border bg-blush-canvas pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:bg-surface-card focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <!-- Notification Bell: alertas pendientes -->
+          <a id="campana" href="alertas.html?estado=pendiente" aria-label="Ver alertas pendientes" class="relative inline-flex items-center justify-center w-10 h-10 rounded-control bg-surface-card border border-rose-border hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="hidden absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-action text-light-on-primary tabular-nums">
+              <span id="campana-total" data-design-text-token="label-sm" class="font-label text-label-sm">0</span>
+            </span>
+          </a>
+
+          <!-- User Profile Pill + Logout -->
+          <div class="flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full bg-blush-canvas border border-rose-border">
+            <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+              <span id="usuario-iniciales" data-design-text-token="label-md" class="font-label text-label-md">··</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="usuario-nombre" data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">Sin sesión</span>
+              <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-action text-light-on-primary">
+                <span id="usuario-rol" data-design-text-token="label-sm" class="font-label text-label-sm">—</span>
+              </span>
+            </div>
+            <button id="btn-salir" type="button" aria-label="Cerrar sesión" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Heading + Top Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-plum-ink">
+              Alertas de stock
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">
+              Alertas generadas al comparar el stock con los umbrales; cambia su estado a medida que se atienden.
+            </p>
+          </div>
+          <!-- Acciones: las de escritura solo con el permiso alertas:escribir -->
+          <div id="acciones" class="flex flex-wrap items-center gap-2.5 shrink-0"></div>
+        </div>
+
+        <!-- Secciones de Alertas y Analítica -->
+        <nav id="nav-alertas" aria-label="Secciones de Alertas y Analítica" class="flex flex-wrap items-center gap-2"></nav>
+
+        <section aria-labelledby="titulo-lista" class="bg-surface-card border border-rose-border rounded-card overflow-hidden shadow-sm flex flex-col">
+          <header class="p-5 border-b border-rose-border flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-col gap-0.5">
+              <h2 id="titulo-lista" data-design-text-token="title-lg" class="font-headline text-title-lg text-plum-ink">Listado de alertas</h2>
+              <p id="subtitulo" data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">De la más reciente a la más antigua</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div id="filtro-estado" role="group" aria-label="Filtrar por estado" class="flex flex-wrap items-center gap-2"></div>
+              <label for="filtro-tipo" class="font-label text-label-sm text-mauve-muted">Tipo</label>
+              <select id="filtro-tipo" class="rounded-control border border-rose-border bg-surface-card px-3 py-1.5 text-body-sm text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none">
+                <option value="">Todos</option>
+                <option value="stock_bajo">Stock bajo</option>
+                <option value="agotado">Agotado</option>
+                <option value="sin_movimiento">Sin movimiento</option>
+              </select></div>
+          </header>
+          <div id="tabla" aria-live="polite"><p class="px-5 py-8 text-center font-body text-body-md text-mauve-muted">Cargando…</p></div>
+          <footer id="pie" class="px-5 py-3 border-t border-rose-border flex items-center justify-between gap-3"></footer>
+        </section>
+
+      </main>
+
+    </div>
+  </div>
+
+  <script src="../comun/api.js"></script>
+  <script src="../comun/ui.js"></script>
+  <script src="alertas-api.js"></script>
+  <script src="alertas-base.js"></script>
+  <script src="alertas.js"></script>
+</body></html>

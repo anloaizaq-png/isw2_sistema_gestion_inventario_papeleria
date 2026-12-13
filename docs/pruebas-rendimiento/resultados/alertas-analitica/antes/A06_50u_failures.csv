@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,[A06] POST /api/alertas/evaluar (sin Inventario),CatchResponseError('Se esperaba 503 controlado y llegó HTTP 504'),93,2026-12-11T04:33:25Z,2026-12-11T04:33:55Z

@@ -122,8 +122,15 @@ const forgotPasswordRateLimiter = new RateLimiter({
   blockDurationMs: 15 * 60 * 1000
 });
 
+// Solicitudes de recuperación por IP de origen (evita barrer muchos correos desde un cliente)
+const forgotPasswordIpRateLimiter = new RateLimiter({
+  maxAttempts: 10,
+  blockDurationMs: 15 * 60 * 1000
+});
+
 module.exports = {
   RateLimiter,
   loginRateLimiter,
-  forgotPasswordRateLimiter
+  forgotPasswordRateLimiter,
+  forgotPasswordIpRateLimiter
 };

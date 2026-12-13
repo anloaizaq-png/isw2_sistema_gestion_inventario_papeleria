@@ -1,0 +1,21 @@
+[2026-12-09 15:07:14,485] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 15:07:14,487] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 15:07:14,488] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 20 users at a rate of 4.00 per second
+[2026-12-09 15:07:18,500] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 20} (20 total users)
+[2026-12-09 15:08:14,220] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 15:08:14,303] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-08] POST /api/inventario/traslados                                          3365     0(0.00%) |     36       9     917     22 |   56.34        0.00
+POST     [aux] POST /api/auth/login                                                        20     0(0.00%) |    696     649     740    700 |    0.33        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3385     0(0.00%) |     39       9     917     22 |   56.68        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-08] POST /api/inventario/traslados                                                 22     30     37     42     51     61    190    400    870    920    920   3365
+POST     [aux] POST /api/auth/login                                                            700    730    730    730    740    740    740    740    740    740    740     20
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             22     30     38     42     51     64    250    660    870    920    920   3385
+

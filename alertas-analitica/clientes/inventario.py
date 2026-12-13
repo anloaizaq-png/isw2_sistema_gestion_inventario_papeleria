@@ -5,14 +5,14 @@ Se llama directamente por la dirección interna INVENTARIO_URL
 
 GET /api/inventario/stock   Lista de existencias:
     [{"id", "producto_id", "bodega_id", "cantidad", "cantidad_reservada", "stock_minimo"}]
+
+Las llamadas usan el corte rápido de clientes/circuito.py.
 """
 
-import requests
 from flask import abort
 
+from clientes.circuito import consultar_servicio
 from config import Config
-
-TIMEOUT = 5  # segundos
 
 
 def obtener_stock(producto_id=None, bodega_id=None):
@@ -27,14 +27,9 @@ def obtener_stock(producto_id=None, bodega_id=None):
     if bodega_id is not None:
         parametros["bodega_id"] = bodega_id
 
-    try:
-        respuesta = requests.get(
-            f"{Config.INVENTARIO_URL}/api/inventario/stock",
-            params=parametros,
-            timeout=TIMEOUT,
-        )
-    except requests.RequestException:
-        abort(503, "Inventario no disponible")
+    respuesta = consultar_servicio(
+        "Inventario", f"{Config.INVENTARIO_URL}/api/inventario/stock", parametros
+    )
 
     if respuesta.status_code != 200:
         abort(502, "Respuesta inesperada del servicio de Inventario")

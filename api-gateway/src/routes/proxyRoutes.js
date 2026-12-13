@@ -7,46 +7,55 @@ const { requirePermission } = require('../middlewares/rbac');
 
 /**
  * Tabla de enrutamiento hacia los 5 microservicios destino
- * Define prefijo de ruta, URL destino, permiso RBAC requerido y métodos públicos permitidos.
+ * Define prefijo de ruta, URL destino y módulo de permisos RBAC.
+ * Todas las rutas exigen sesión (JWT) y el permiso del módulo según la operación.
  */
 const PROXY_ROUTES = [
   {
     prefix: '/api/productos',
     serviceKey: 'productos',
     serviceName: 'productos-service',
-    requiredPermission: 'productos:*',
-    // Permite consulta pública de catálogo (GET) si no se provee token
-    publicMethods: ['GET']
+    permissionModule: 'productos'
   },
   {
     prefix: '/api/inventario',
     serviceKey: 'inventario',
     serviceName: 'inventario-service',
-    requiredPermission: 'inventario:*',
-    publicMethods: []
+    permissionModule: 'inventario'
   },
   {
     prefix: '/api/ventas',
     serviceKey: 'ventas',
     serviceName: 'ventas-service',
-    requiredPermission: 'ventas:*',
-    publicMethods: []
+    permissionModule: 'ventas'
   },
   {
     prefix: '/api/compras',
     serviceKey: 'compras',
     serviceName: 'compras-service',
-    requiredPermission: 'compras:*',
-    publicMethods: []
+    permissionModule: 'compras'
   },
   {
     prefix: '/api/alertas',
     serviceKey: 'analitica',
     serviceName: 'analitica-service',
-    requiredPermission: 'alertas:*',
-    publicMethods: []
+    permissionModule: 'alertas'
   }
 ];
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Permiso requerido según la operación: `<modulo>:leer` para lecturas,
+ * `<modulo>:escribir` para cualquier método que modifique datos.
+ * @param {object} route
+ * @param {string} method
+ * @returns {string}
+ */
+function requiredPermissionFor(route, method) {
+  const accion = READ_METHODS.has(method) ? 'leer' : 'escribir';
+  return `${route.permissionModule}:${accion}`;
+}
 
 /**
  * Busca si la ruta coincide con alguno de los microservicios destino
@@ -77,33 +86,23 @@ async function handleProxyRoutes(req, res, pathname) {
     return false;
   }
 
-  const authHeader = req.headers['authorization'];
-  const isPublicMethod = route.publicMethods.includes(req.method);
-
-  // Si la ruta requiere autenticación obligatoria o si el cliente envió cabecera Authorization
-  if (!isPublicMethod || Boolean(authHeader)) {
-    const isAuthed = await authenticate(req, res);
-    if (!isAuthed) {
-      return true; // Error 401 ya fue enviado por authenticate
-    }
-
-    // Validar permiso RBAC correspondiente al módulo
-    if (route.requiredPermission) {
-      const hasPerm = requirePermission(req, res, route.requiredPermission);
-      if (!hasPerm) {
-        return true; // Error 403 ya fue enviado por requirePermission
-      }
-    }
+  // 401 si no hay JWT válido o la sesión no está vigente
+  if (!(await authenticate(req, res))) {
+    return true;
   }
 
-  // Obtener URL de destino desde configuración
-  const targetBaseUrl = config.services[route.serviceKey];
-  forwardRequest(req, res, targetBaseUrl, route.serviceName);
+  // 403 si el rol no concede `<modulo>:leer` (lecturas) o `<modulo>:escribir` (cambios)
+  if (!requirePermission(req, res, requiredPermissionFor(route, req.method))) {
+    return true;
+  }
+
+  forwardRequest(req, res, config.services[route.serviceKey], route.serviceName);
   return true;
 }
 
 module.exports = {
   PROXY_ROUTES,
   matchProxyRoute,
+  requiredPermissionFor,
   handleProxyRoutes
 };

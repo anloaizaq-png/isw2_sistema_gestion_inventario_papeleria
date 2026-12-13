@@ -1,0 +1,83 @@
+# Componente: inventario | Responsable: Ana | Plantilla común: k8s/README.md
+# Escalado horizontal (RNF05): el número de réplicas lo controla hpa.yaml (2 a 6).
+# El servicio no guarda estado en memoria: cualquier réplica atiende cualquier consulta de stock,
+# y la consistencia de descuentos y traslados la garantiza MySQL (SELECT ... FOR UPDATE + operacion_id único).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventario-service
+  namespace: cotton-cloud-paper
+  labels:
+    app: inventario-service
+    componente: inventario
+    sistema: cotton-cloud-paper
+spec:
+  replicas: 2                  # valor inicial; luego manda el HPA
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0        # nunca baja de las réplicas listas durante una actualización
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: inventario-service
+  template:
+    metadata:
+      labels:
+        app: inventario-service
+        componente: inventario
+        sistema: cotton-cloud-paper
+    spec:
+      # Reparte las réplicas entre nodos cuando hay más de uno (en Minikube hay uno y no bloquea nada)
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: inventario-service
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: inventario
+          image: cotton-inventario:1.3        # imagen local construida dentro de Minikube (desplegar.sh)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: inventario-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-secret
+                  key: DB_PASSWORD
+          resources:
+            requests:            # el HPA calcula el % de CPU sobre este valor
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"
+          # Una réplica nueva recibe tráfico solo cuando /health responde (RNF18)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          # Si deja de responder, Kubernetes reinicia el contenedor
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
+          # Al quitar una réplica (scale-down), deja que el Service la saque antes de cerrar conexiones
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]

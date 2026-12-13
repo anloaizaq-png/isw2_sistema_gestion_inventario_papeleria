@@ -3,7 +3,7 @@
 const roleService = require('../services/roleService');
 const { authenticate } = require('../middlewares/auth');
 const { requirePermission } = require('../middlewares/rbac');
-const { parseJsonBody, sendJson, sendError } = require('../utils/http');
+const { parseJsonBody, sendJson, sendError, sendServiceError } = require('../utils/http');
 
 /**
  * Rutas de Roles y Permisos (/api/roles/* y /api/permisos)
@@ -25,7 +25,7 @@ async function handleRoleRoutes(req, res, pathname) {
       const roles = await roleService.listRoles();
       return sendJson(res, 200, { status: 'success', data: roles });
     } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'RoleListError', err.message);
+      return sendServiceError(res, err);
     }
   }
 
@@ -35,7 +35,7 @@ async function handleRoleRoutes(req, res, pathname) {
       const permisos = await roleService.listPermissions();
       return sendJson(res, 200, { status: 'success', data: permisos });
     } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'PermissionListError', err.message);
+      return sendServiceError(res, err);
     }
   }
 
@@ -47,7 +47,7 @@ async function handleRoleRoutes(req, res, pathname) {
       const rol = await roleService.getRoleById(roleId);
       return sendJson(res, 200, { status: 'success', data: rol });
     } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'GetRoleError', err.message);
+      return sendServiceError(res, err);
     }
   }
 
@@ -61,7 +61,7 @@ async function handleRoleRoutes(req, res, pathname) {
       const updatedRole = await roleService.assignPermissionsToRole(roleId, permisos);
       return sendJson(res, 200, { status: 'success', data: updatedRole });
     } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'AssignRolePermissionError', err.message);
+      return sendServiceError(res, err);
     }
   }
 

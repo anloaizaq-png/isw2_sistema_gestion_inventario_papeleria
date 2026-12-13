@@ -5,14 +5,20 @@ import httpx
 from fastapi import HTTPException
 
 from app.config import settings
+from app.logs import request_id_actual
 
 logger = logging.getLogger("compras")
 TIMEOUT = 5.0
 
 
-def _llamar(servicio: str, metodo: str, url: str, **kwargs) -> httpx.Response:
+def _cabeceras(extra: dict | None = None) -> dict:
+    """Reenvía el X-Request-Id recibido para seguir la petición en los logs de otros servicios."""
+    return {"X-Request-Id": request_id_actual.get(), **(extra or {})}
+
+
+def _llamar(servicio: str, metodo: str, url: str, headers: dict | None = None, **kwargs) -> httpx.Response:
     try:
-        return httpx.request(metodo, url, timeout=TIMEOUT, **kwargs)
+        return httpx.request(metodo, url, timeout=TIMEOUT, headers=_cabeceras(headers), **kwargs)
     except httpx.RequestError:
         raise HTTPException(503, f"No se pudo conectar con el servicio de {servicio}")
 
@@ -62,6 +68,7 @@ def marcar_sugerencia_atendida(sugerencia_id: int, orden_id: int) -> None:
         httpx.patch(
             f"{settings.alertas_url}{ALERTAS_SUGERENCIAS}/{sugerencia_id}/estado",
             json={"estado": "atendida", "orden_compra_id": orden_id},
+            headers=_cabeceras(),
             timeout=TIMEOUT,
         )
     except httpx.RequestError:

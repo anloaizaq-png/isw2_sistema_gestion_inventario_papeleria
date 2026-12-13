@@ -1,0 +1,22 @@
+[2026-12-12 21:34:29,941] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 21:34:29,943] adm-Lenovo/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-12 21:34:30,510] adm-Lenovo/INFO/locust.runners: Ramping to 20 users at a rate of 5.00 per second
+[2026-12-12 21:34:33,523] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 20} (20 total users)
+[2026-12-12 21:35:29,421] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 21:35:29,540] adm-Lenovo/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [PC-08] POST categoría raíz                                                     2344     0(0.00%) |     93      15     607     75 |   39.39        0.00
+POST     [PC-08] POST subcategoría                                                       2341     0(0.00%) |     94      15     654     78 |   39.34        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      4685     0(0.00%) |     93      15     654     76 |   78.72        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [PC-08] POST categoría raíz                                                            75     99    110    130    180    230    310    360    580    607    607   2344
+POST     [PC-08] POST subcategoría                                                              78    100    120    130    180    230    320    380    510    650    650   2341
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             76     99    120    130    180    230    320    370    560    650    650   4685
+
+[datos de prueba] productos=99 proveedores=100 bodega=1

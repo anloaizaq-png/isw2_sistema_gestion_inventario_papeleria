@@ -1,0 +1,2 @@
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventario-service-67f75fc79-95tv8   300m         190Mi           

@@ -137,3 +137,55 @@ servicio (RNF10, observabilidad) permitió identificar la causa exacta del error
   - Ejecutar varias réplicas del servicio en Kubernetes y ajustar los procesos de gunicorn (RNF05).
   - Proteger `POST /evaluar` con un bloqueo para que dos evaluaciones simultáneas no puedan crear la
     misma alerta nueva; en A05 no ocurrió, pero la prueba partía con alertas ya abiertas.
+
+## 7. Pruebas finales (Entrega 4): antes y después de las optimizaciones
+
+Las secciones 4 a 6 corresponden a la Entrega 3. En la Entrega 4 se repitieron las 15 pruebas sobre el
+sistema integrado, en dos rondas: **antes** y **después** de aplicar las optimizaciones.
+
+### 7.1 Diferencias con la Entrega 3
+
+- **A través del API Gateway con autenticación (RNF09):** `ALERTAS_HOST=http://localhost:8080`. El script
+  inicia sesión una vez con `POST /api/auth/login` (variables `ALERTAS_CORREO` y `ALERTAS_PASSWORD`), envía
+  el token en todas las peticiones y lo renueva antes de que venza.
+- **Datos preparados por la API de los otros servicios:** `preparar_datos_alertas.py` crea, a través del
+  gateway, 5 productos (`PERF-ALE-1` a `PERF-ALE-5`), una bodega con existencias y 4 ventas (3 confirmadas).
+  Se ejecuta con `PRODUCTOS_PERF=1,2,3,4,5`. Los datos usados quedan en `datos_alertas.json`.
+- **Resultados guardados por ronda:** `resultados/alertas-analitica/antes/` y `resultados/alertas-analitica/despues/`,
+  con el reporte HTML, el registro y los CSV de cada escenario.
+
+### 7.2 Hallazgos de la ronda "antes"
+
+| Prueba | Resultado | Causa |
+| :--- | :--- | :--- |
+| A06 | 9,51 % de fallos `504` del gateway; 16,36 RPS; media 2 373 ms; p95 10 000 ms | Con Inventario detenido, cada petición esperaba a que fallara la conexión; las demás hacían fila y el gateway cortaba a los 10 s |
+| A11 | 1 fallo `503` | Bloqueo mutuo (deadlock, error MySQL 1213) al guardar la clasificación ABC de dos peticiones simultáneas; identificado en el registro del servicio (RNF10) |
+
+Las demás pruebas terminaron con 0 % de fallos.
+
+### 7.3 Optimizaciones aplicadas
+
+| Optimización | Archivos | Qué hace |
+| :--- | :--- | :--- |
+| Corte rápido (circuit breaker) | `clientes/circuito.py` y los clientes de Inventario, Ventas, Productos y Compras | Tiempo de espera de 2 s para conectar y 5 s para leer. Si un servicio no responde, durante 10 s las peticiones siguientes reciben un `503` inmediato sin volver a intentarlo |
+| Reintento por bloqueo de base de datos | `rutas/analitica.py` | Al guardar la clasificación ABC, si MySQL responde 1213 (deadlock) o 1205 (tiempo de espera de bloqueo), se repite la transacción hasta 3 veces. El cálculo no cambia |
+
+### 7.4 Resultados
+
+| Prueba | Antes | Después |
+| :--- | :--- | :--- |
+| A06 | 978 peticiones; 9,51 % de fallos (504); 16,36 RPS; media 2 373 ms; p95 10 000 ms | 9 381 peticiones; 0 % de fallos; 156,65 RPS; media 6 ms; p95 8 ms; p99 13 ms |
+| A11 | 1 fallo (503 por deadlock) | 0 fallos |
+| Demás pruebas | 0 % de fallos | 0 % de fallos, con tiempos equivalentes |
+
+Recuperación tras A06 en las dos rondas: `{"alertas_generadas":0,"productos_evaluados":5}`, sin reiniciar el servicio.
+
+La tabla completa de los 15 escenarios en las dos rondas está en
+`resultados/alertas-analitica/comparacion.md`.
+
+### 7.5 Conclusión
+
+- Con Inventario detenido, el servicio pasó de respuestas de varios segundos y cortes del gateway a responder
+  un `503` controlado en milisegundos, con unas 10 veces más peticiones atendidas (RNF06, RNF18).
+- La clasificación ABC ya no falla cuando varias peticiones la guardan al mismo tiempo.
+- El resto de los escenarios se mantuvo sin errores a través del gateway y con autenticación.

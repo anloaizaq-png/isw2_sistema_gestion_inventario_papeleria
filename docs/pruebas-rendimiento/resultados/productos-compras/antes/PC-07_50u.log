@@ -1,0 +1,20 @@
+[2026-12-12 18:12:16,335] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 18:12:16,336] adm-Lenovo/INFO/locust.main: Run time limit set to 300 seconds
+[2026-12-12 18:12:16,914] adm-Lenovo/INFO/locust.runners: Ramping to 50 users at a rate of 5.00 per second
+[2026-12-12 18:12:25,922] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 50} (50 total users)
+[2026-12-12 18:17:16,022] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 18:17:16,152] adm-Lenovo/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [PC-07] GET /api/productos/categorias                                          15592     0(0.00%) |    642       8    1756    650 |   52.03        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     15592     0(0.00%) |    642       8    1756    650 |   52.03        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [PC-07] GET /api/productos/categorias                                                 650    890   1000   1100   1200   1300   1400   1500   1600   1700   1756  15592
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            650    890   1000   1100   1200   1300   1400   1500   1600   1700   1756  15592
+
+[datos de prueba] productos=99 proveedores=3 bodega=1

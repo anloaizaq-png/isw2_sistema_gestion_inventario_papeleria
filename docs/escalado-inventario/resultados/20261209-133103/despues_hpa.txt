@@ -1,0 +1,3 @@
+NAME                 REFERENCE                       TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inventario-service   Deployment/inventario-service   cpu: 284%/60%   2         6         6          3m37s
+productos-service    Deployment/productos-service    cpu: 7%/60%     2         5         2          7m33s

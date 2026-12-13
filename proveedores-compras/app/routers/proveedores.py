@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Proveedor
-from app.schemas import Estado, ProveedorCreate, ProveedorOut, ProveedorUpdate
+from app.schemas import Estado, ProveedorCreate, ProveedorOut, ProveedorPagina, ProveedorUpdate
 
 router = APIRouter(prefix="/api/compras/proveedores", tags=["Proveedores"])
 
@@ -44,18 +44,31 @@ def crear_proveedor(datos: ProveedorCreate, db: Session = Depends(get_db)):
     return _guardar(db, Proveedor(**datos.model_dump()))
 
 
-@router.get("", response_model=list[ProveedorOut])
+@router.get("", response_model=ProveedorPagina)
 def listar_proveedores(
     estado: Estado | None = None,
     nombre: str | None = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    consulta = select(Proveedor)
+    """Listado paginado, con el mismo formato de GET /api/productos.
+    Sin paginar, la prueba de pico PC-15 tardó 15,8 s con miles de proveedores (RNF06)."""
+    filtros = []
     if estado is not None:
-        consulta = consulta.where(Proveedor.estado == estado)
+        filtros.append(Proveedor.estado == estado)
     if nombre:
-        consulta = consulta.where(Proveedor.nombre.contains(nombre, autoescape=True))
-    return db.scalars(consulta.order_by(Proveedor.id)).all()
+        filtros.append(Proveedor.nombre.contains(nombre, autoescape=True))
+
+    total = db.scalar(select(func.count()).select_from(Proveedor).where(*filtros))
+    proveedores = db.scalars(
+        select(Proveedor)
+        .where(*filtros)
+        .order_by(Proveedor.id)
+        .offset((page - 1) * limit)
+        .limit(limit)
+    ).all()
+    return {"page": page, "limit": limit, "total": total, "data": proveedores}
 
 
 @router.get("/{proveedor_id}", response_model=ProveedorOut)

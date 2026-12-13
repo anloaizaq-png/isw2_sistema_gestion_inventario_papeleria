@@ -13,7 +13,8 @@ async function initDatabase() {
   await waitForDatabase();
 
   const pool = getPool();
-  const schemaPath = path.join(__dirname, 'schema.sql');
+  // Fuente única del esquema: también la monta MySQL en docker-entrypoint-initdb.d
+  const schemaPath = path.join(__dirname, '..', '..', 'sql', '01_schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
 
   // Separar y ejecutar sentencias SQL válidas
