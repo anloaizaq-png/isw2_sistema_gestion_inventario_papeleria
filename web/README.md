@@ -29,7 +29,7 @@ Con el sistema desplegado en Minikube (`./k8s/desplegar.sh`):
 
 3. Abre `http://localhost:8088/inventario/?gateway=<url-del-gateway>`. La URL del Gateway se recuerda en el navegador, así que las demás pantallas ya no la necesitan. Sin `?gateway=` se usa `http://<host>:30080`, el NodePort del Gateway.
 
-Si no hay sesión, la pantalla pide el correo y la contraseña. La sesión se comparte entre todas las pantallas.
+Si no hay sesión, cualquier pantalla lleva a `inicio-sesion/` y, al entrar, regresa a donde estaba (`?volver=`). La sesión se comparte entre todas las pantallas.
 
 ## Pantallas implementadas
 
@@ -80,15 +80,14 @@ Cada módulo puede reutilizar la base de `comun/`:
 ```
 
 ```js
-const yo = await UI.prepararShell(iniciar);        // sesión, píldora de usuario y botón Salir
+const yo = await UI.prepararShell(iniciar, "compras:leer"); // sesión, píldora, Salir y aviso si falta el permiso de lectura
 const pagina = await CCP.api.get("/api/compras");   // token, renovación y errores incluidos
 if (CCP.tiene("compras:escribir")) { /* mostrar acciones */ }
 ```
 
-El menú lateral de todas las pantallas enlaza las pantallas de cada módulo: `alertas/` (Inicio / Analítica), `productos/`, `inventario/`, `ventas/`, `compras/` y `usuarios-roles/`. Después de iniciar sesión, `inicio-sesion/` lleva a `alertas/`.
+El menú lateral de todas las pantallas enlaza las pantallas de cada módulo: `alertas/` (Inicio / Analítica), `productos/`, `inventario/`, `ventas/`, `compras/` y `usuarios-roles/`. Después de iniciar sesión, `inicio-sesion/` lleva a la primera pantalla que el usuario puede ver, en el orden del menú (por ejemplo, un vendedor sin `alertas:leer` entra a `productos/`).
 
 ## Limitaciones conocidas
 
 - `GET /api/inventario/movimientos` no tiene paginación: el historial se descarga completo y se muestra de a 25. Con historiales muy grandes conviene agregar `limit` y `offset`, como en Ventas.
-- El inicio de sesión es un modal de cada pantalla mientras se integra la pantalla de inicio de sesión del módulo de Identidad. Ambos comparten la sesión (`localStorage`, clave `ccp_sesion`).
 - El Gateway todavía no escribe el `X-Request-Id` en su log. Inventario y Ventas sí (desde `cotton-inventario:1.3` y `cotton-ventas:1.3`), así que la "Ref." de un error se busca con `kubectl logs -n cotton-cloud-paper -l app=inventario-service | grep <ref>` (o `app=ventas-service`).

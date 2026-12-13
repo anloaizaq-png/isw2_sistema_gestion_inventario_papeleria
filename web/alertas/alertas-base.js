@@ -73,7 +73,7 @@
     pintarNavegacion();
     const arrancar = async () => {
       try {
-        const yo = await UI.prepararShell(arrancar);
+        const yo = await UI.prepararShell(arrancar, "alertas:leer");
         if (!yo) return;
         pintarCampana();
         await cargar(yo);
@@ -91,6 +91,8 @@
   const bodegas = new Map();
   let cargaProductos = null;
   let cargaBodegas = null;
+  const proveedores = new Map();
+  let cargaProveedores = null;
 
   // GET /api/productos pagina de a 100 ({data, total, limit}). Si falla, se muestran ids.
   function cargarProductos() {
@@ -120,6 +122,27 @@
     }
     return cargaBodegas;
   }
+
+  // GET /api/compras/proveedores pagina de a 100 ({data, total, limit}). Requiere compras:leer;
+  // sin ese permiso (o si falla) se muestran ids.
+  function cargarProveedores() {
+    if (!cargaProveedores) {
+      cargaProveedores = (async () => {
+        if (!CCP.tiene("compras:leer")) return;
+        try {
+          for (let pagina = 1; pagina <= 50; pagina++) {
+            const r = await CCP.api.get(`/api/compras/proveedores?page=${pagina}&limit=100`);
+            (r.data || []).forEach((p) => proveedores.set(p.id, p));
+            if (pagina * r.limit >= r.total) break;
+          }
+        } catch (_) {
+          /* se muestran los identificadores */
+        }
+      })();
+    }
+    return cargaProveedores;
+  }
+  const nombreProveedor = (id) => (proveedores.get(id) || {}).nombre || `Proveedor #${id}`;
 
   // Usa el código y nombre del reporte si vienen; si no, los del catálogo; si no, el id.
   function producto(id, fila) {
@@ -178,6 +201,13 @@
   // Fecha local en AAAA-MM-DD (para inputs type="date" y parámetros desde/hasta).
   const aISO = (d) => `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
   const hoyISO = () => aISO(new Date());
+  // Los servicios guardan y filtran las fechas en UTC. En Colombia (UTC−5), desde las 19:00 el día UTC
+  // ya es el siguiente, así que "hasta hoy" en hora local dejaría fuera lo registrado esa noche.
+  // Si el rango llega hasta hoy, se pide hasta el día UTC cuando va adelantado.
+  const hastaParaConsulta = (hasta) => {
+    const hoyUTC = new Date().toISOString().slice(0, 10);
+    return hasta >= hoyISO() && hoyUTC > hasta ? hoyUTC : hasta;
+  };
   const inicioMesISO = () => {
     const d = new Date();
     return aISO(new Date(d.getFullYear(), d.getMonth(), 1));
@@ -376,6 +406,8 @@
     pintarCampana,
     cargarProductos,
     cargarBodegas,
+    cargarProveedores,
+    nombreProveedor,
     producto,
     nombreBodega,
     listaProductos,
@@ -390,6 +422,7 @@
     textoDe,
     aISO,
     hoyISO,
+    hastaParaConsulta,
     inicioMesISO,
     dia,
     decimal,

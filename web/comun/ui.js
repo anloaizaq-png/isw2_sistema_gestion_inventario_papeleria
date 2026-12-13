@@ -155,7 +155,7 @@
   function zonaAvisos() {
     let z = document.getElementById("ccp-avisos");
     if (!z) {
-      z = h("div", { id: "ccp-avisos", class: "fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-md", "aria-live": "polite" });
+      z = h("div", { id: "ccp-avisos", class: "fixed top-20 right-5 z-50 flex flex-col gap-2.5 max-w-md", "aria-live": "polite" });
       document.body.append(z);
     }
     return z;
@@ -231,41 +231,58 @@
   }
 
   // ---------- Inicio de sesión ----------
-  // Mientras se integra la pantalla de inicio de sesión del módulo de Identidad, cada pantalla
-  // pide las credenciales en un modal. Ambas comparten la misma sesión (localStorage "ccp_sesion").
-  function pedirLogin(alEntrar) {
-    if (document.getElementById("ccp-login")) return;
-    const correo = h("input", { type: "email", name: "correo", autocomplete: "username", required: true });
-    const clave = h("input", { type: "password", name: "password", autocomplete: "current-password", required: true });
-    const { cerrar } = modal({
-      titulo: "Iniciar sesión",
-      subtitulo: "Ingresa con tu usuario de Cotton Cloud Paper. Gateway: " + CCP.gatewayUrl(),
-      textoEnviar: "Ingresar",
-      contenido: h("div", { id: "ccp-login", class: "flex flex-col gap-4" }, campo("Correo", correo), campo("Contraseña", clave)),
-      alEnviar: async () => {
-        try {
-          await CCP.iniciarSesion(correo.value.trim(), clave.value);
-          alEntrar();
-          return true;
-        } catch (err) {
-          avisoError(err);
-          return false;
-        }
-      },
-    });
-    return cerrar;
+  // Todas las pantallas usan la pantalla de inicio de sesión (web/inicio-sesion). Con ?volver= se
+  // regresa a la pantalla actual después de entrar.
+  const PANTALLA_LOGIN = "../inicio-sesion/";
+
+  function irAlLogin(expirada) {
+    const volver = location.pathname + location.search + location.hash;
+    const params = new URLSearchParams();
+    if (expirada) params.set("sesion", "expirada");
+    params.set("volver", volver);
+    location.replace(PANTALLA_LOGIN + "?" + params.toString());
+  }
+
+  // ---------- Sin permiso de lectura ----------
+  // Deja el encabezado de la pantalla y reemplaza el resto por un aviso fijo, en lugar de tablas vacías.
+  function mostrarSinPermiso(permiso) {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const encabezado = main.firstElementChild;
+    const acciones = document.getElementById("acciones");
+    if (acciones) acciones.replaceChildren();
+    const buscador = document.querySelector('header input[type="search"]');
+    if (buscador) buscador.disabled = true;
+    main.replaceChildren(
+      ...(encabezado ? [encabezado] : []),
+      h(
+        "section",
+        { class: "bg-surface-card border border-rose-border rounded-card p-8 shadow-sm flex flex-col items-center text-center gap-3" },
+        icono("lock", "text-[40px] text-rose-primary"),
+        h("h2", { class: "font-headline text-title-lg text-plum-ink" }, "No tienes acceso a esta sección"),
+        h(
+          "p",
+          { class: "font-body text-body-md text-mauve-muted max-w-md" },
+          "Esta pantalla requiere el permiso ",
+          h("span", { class: "font-mono text-mono-sm" }, permiso),
+          ". Pide a un administrador que te lo asigne."
+        )
+      )
+    );
   }
 
   // ---------- Barra superior ----------
   // Llena la píldora de usuario de la plantilla (#usuario-iniciales, #usuario-nombre, #usuario-rol) y el botón Salir.
-  async function prepararShell(alRecargar) {
-    CCP.alPerderSesion(() => pedirLogin(alRecargar));
-    document.getElementById("btn-salir")?.addEventListener("click", async () => {
+  // Con permisoLectura, si el usuario no lo tiene muestra el aviso de acceso y devuelve null.
+  async function prepararShell(_alRecargar, permisoLectura) {
+    CCP.alPerderSesion(() => irAlLogin(true));
+    document.getElementById("btn-salir")?.addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
       await CCP.cerrarSesion();
-      location.reload();
+      location.replace(PANTALLA_LOGIN);
     });
     if (!CCP.haySesion()) {
-      pedirLogin(alRecargar);
+      irAlLogin(false);
       return null;
     }
     const yo = await CCP.perfil();
@@ -278,6 +295,10 @@
     document.getElementById("usuario-iniciales").textContent = iniciales;
     document.getElementById("usuario-nombre").textContent = yo.nombre || yo.correo;
     document.getElementById("usuario-rol").textContent = (yo.roles || []).join(", ") || "Sin rol";
+    if (permisoLectura && !CCP.tiene(permisoLectura)) {
+      mostrarSinPermiso(permisoLectura);
+      return null;
+    }
     return yo;
   }
 
@@ -296,7 +317,8 @@
     aviso,
     avisoError,
     modal,
-    pedirLogin,
+    irAlLogin,
+    mostrarSinPermiso,
     prepararShell,
     CLASE_CAMPO,
   };

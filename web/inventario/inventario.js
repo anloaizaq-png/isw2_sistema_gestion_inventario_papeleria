@@ -136,10 +136,10 @@
           },
           h(
             "span",
-            { class: "flex items-start justify-between gap-3 w-full" },
+            { class: "flex flex-wrap items-start justify-between gap-3 w-full" },
             h(
               "span",
-              { class: "flex items-center gap-3 min-w-0" },
+              { class: "flex items-center gap-3 min-w-0 flex-1 basis-40" },
               h("span", { class: "w-10 h-10 rounded-control bg-cotton-pink text-primary-deep inline-flex items-center justify-center shrink-0" }, icono(ICONOS_BODEGA[i % 3], "text-[20px]")),
               h(
                 "span",
@@ -152,7 +152,7 @@
           ),
           h(
             "span",
-            { class: "pt-3 border-t border-rose-border flex items-center justify-between gap-2 w-full" },
+            { class: "pt-3 border-t border-rose-border flex flex-wrap items-center justify-between gap-2 w-full" },
             h("span", { class: "font-label text-label-md text-mauve-muted" }, "Unidades almacenadas"),
             h("span", { class: "font-headline text-headline-md text-plum-ink tabular-nums" }, UI.numero(unidades) + " uds.")
           )
@@ -596,7 +596,7 @@
   async function iniciar() {
     $("pie-gateway").textContent = CCP.gatewayUrl().replace(/^https?:\/\//, "");
     try {
-      estado.yo = await UI.prepararShell(iniciar);
+      estado.yo = await UI.prepararShell(iniciar, "inventario:leer");
       if (!estado.yo) return;
       await Promise.all([cargarProductos(), cargarInventario()]);
       pintarTodo();

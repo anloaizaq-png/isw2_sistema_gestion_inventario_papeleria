@@ -51,8 +51,8 @@
         AB.celdaNumero(`${UI.numero(s.cantidad_sugerida)} uds.`, true),
         AB.celda(AB.etiqueta(AB.ESTADOS_SUGERENCIA, s.estado)),
         AB.celda(s.alerta_id ? h("a", { href: "alertas.html", class: "font-mono text-mono-sm text-primary-deep hover:underline", title: "Ver alertas" }, `Alerta #${s.alerta_id}`) : AB.texto("—")),
-        AB.celda(AB.texto(s.proveedor_id ? `Proveedor #${s.proveedor_id}` : "Sin asignar")),
-        AB.celda(AB.texto(s.orden_compra_id ? `OC #${s.orden_compra_id}` : "—", "font-mono text-mono-sm text-plum-ink")),
+        AB.celda(AB.texto(s.proveedor_id ? AB.nombreProveedor(s.proveedor_id) : "Sin asignar")),
+        AB.celda(AB.texto(s.orden_compra_id ? `OC-${s.orden_compra_id}` : "—", "font-mono text-mono-sm text-plum-ink")),
         AB.celda(s.estado === "pendiente" ? AB.enlaceGenerarOrden() : AB.texto("—"), "text-right whitespace-nowrap")
       )
     );
@@ -74,7 +74,7 @@
   pintarFiltros();
 
   AB.iniciar(async () => {
-    const [, ok] = await Promise.all([AB.cargarProductos(), cargar()]);
+    const [, , ok] = await Promise.all([AB.cargarProductos(), AB.cargarProveedores(), cargar()]);
     if (ok) pintar();
   });
 })();

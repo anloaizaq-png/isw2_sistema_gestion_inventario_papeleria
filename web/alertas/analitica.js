@@ -71,7 +71,7 @@
         const p = params.rotacion;
         if (!p.desde || !p.hasta) throw new Error("Elige las fechas desde y hasta.");
         if (p.hasta < p.desde) throw new Error("La fecha hasta no puede ser anterior a desde.");
-        const q = new URLSearchParams({ desde: p.desde, hasta: p.hasta });
+        const q = new URLSearchParams({ desde: p.desde, hasta: AB.hastaParaConsulta(p.hasta) });
         if (p.nivel) q.set("nivel", p.nivel);
         return "/api/alertas/analitica/rotacion?" + q;
       },

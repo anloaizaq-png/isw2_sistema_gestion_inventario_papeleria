@@ -499,7 +499,7 @@
   async function iniciar() {
     $("pie-gateway").textContent = CCP.gatewayUrl().replace(/^https?:\/\//, "");
     try {
-      estado.yo = await UI.prepararShell(iniciar);
+      estado.yo = await UI.prepararShell(iniciar, "productos:leer");
       if (!estado.yo) return;
       await Promise.all([cargarCategorias(), cargarStock(), cargarProveedores()]);
       await cargarProductos();

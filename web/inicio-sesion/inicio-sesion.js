@@ -24,7 +24,16 @@
 
   const CLAVE_SESION = "ccp_sesion";
   const CLAVE_GATEWAY = "ccp_gateway";
-  // Pantalla de inicio: el panel de Alertas y Analítica.
+  // Pantalla de inicio: la primera que el usuario puede ver, en el orden del menú lateral.
+  // Así un vendedor (sin alertas:leer) no aterriza en un panel que solo le muestra errores 403.
+  const PANTALLAS = [
+    ["alertas:leer", "../alertas/"],
+    ["productos:leer", "../productos/"],
+    ["inventario:leer", "../inventario/"],
+    ["ventas:leer", "../ventas/"],
+    ["compras:leer", "../compras/"],
+    ["usuarios:administrar", "../usuarios-roles/"],
+  ];
   const DESTINO_POR_DEFECTO = "../alertas/";
   const PASSWORD_MIN = 8;
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -116,7 +125,14 @@
         /* valor inválido: se usa el destino por defecto */
       }
     }
-    return DESTINO_POR_DEFECTO;
+    return destinoPorPermisos();
+  }
+
+  function destinoPorPermisos() {
+    const usuario = (leerSesion() || {}).usuario || {};
+    const permisos = usuario.permissions || [];
+    const pantalla = PANTALLAS.find(([permiso]) => permisos.includes(permiso));
+    return pantalla ? pantalla[1] : DESTINO_POR_DEFECTO;
   }
 
   function entrar() {
@@ -377,7 +393,10 @@
     const sesion = leerSesion();
     if (!sesion || !sesion.accessToken) return false;
     const me = await pedir("GET", "/api/auth/me", undefined, sesion.accessToken);
-    if (me.status === 200) return true;
+    if (me.status === 200) {
+      if (me.datos && me.datos.data) guardarSesion({ accessToken: sesion.accessToken, user: me.datos.data });
+      return true;
+    }
     if (me.status === 401 && sesion.refreshToken) {
       const r = await pedir("POST", "/api/auth/refresh", { refreshToken: sesion.refreshToken });
       if (r.status === 200 && r.datos && r.datos.data) {
