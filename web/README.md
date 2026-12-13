@@ -8,6 +8,8 @@ Aplicación web estática (HTML, Tailwind y JavaScript sin dependencias) constru
 | [`comun/`](comun/) | Base compartida: configuración de Tailwind, cliente del Gateway y utilidades de interfaz | Ana |
 | [`inventario/`](inventario/) | Inventario — Bodegas y Movimientos | Ana |
 | [`ventas/`](ventas/) | Ventas y Pedidos | Ana |
+| [`inicio-sesion/`](inicio-sesion/README.md) | Inicio de sesión y recuperación de contraseña | Identidad / Gateway |
+| [`usuarios-roles/`](usuarios-roles/README.md) | Usuarios y Roles | Identidad / Gateway |
 
 ## Ejecutar
 
@@ -83,7 +85,7 @@ const pagina = await CCP.api.get("/api/compras");   // token, renovación y erro
 if (CCP.tiene("compras:escribir")) { /* mostrar acciones */ }
 ```
 
-El menú lateral de `inventario/index.html` y `ventas/index.html` ya enlaza las pantallas de la plantilla. Cuando un módulo publique la suya, basta con cambiar su enlace.
+El menú lateral de todas las pantallas enlaza las pantallas de cada módulo: `alertas/` (Inicio / Analítica), `productos/`, `inventario/`, `ventas/`, `compras/` y `usuarios-roles/`. Después de iniciar sesión, `inicio-sesion/` lleva a `alertas/`.
 
 ## Limitaciones conocidas
 

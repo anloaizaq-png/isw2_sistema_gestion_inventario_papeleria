@@ -139,16 +139,25 @@ function getClientIp(req) {
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Identificador de rastreo de la petición. Lo genera siempre el Gateway (nunca se toma
- * del cliente) y se calcula una sola vez, de modo que el mismo valor aparece en la
- * respuesta, en los logs, en la auditoría y en la cabecera enviada al servicio destino.
+ * Identificador de rastreo de la petición. Se calcula una sola vez, de modo que el mismo
+ * valor aparece en la respuesta, en los logs, en la auditoría y en la cabecera enviada al
+ * servicio destino.
+ *
+ * Si el cliente envía un `X-Request-Id` con formato UUID se conserva (la aplicación web lo
+ * muestra como "Ref." en sus errores para buscarlo en los logs). Cualquier otro valor se
+ * descarta y el Gateway genera uno nuevo, para que no se pueda inyectar texto en los logs.
  * @param {import('http').IncomingMessage} req
  * @returns {string}
  */
 function getRequestId(req) {
   if (!req.requestId) {
-    req.requestId = crypto.randomUUID();
+    const enviado = req.headers && req.headers['x-request-id'];
+    req.requestId = typeof enviado === 'string' && UUID_REGEX.test(enviado.trim())
+      ? enviado.trim().toLowerCase()
+      : crypto.randomUUID();
   }
   return req.requestId;
 }

@@ -131,13 +131,13 @@ Ejemplo: `GET /api/productos/25?x=1` → `GET http://productos-service:8080/api/
 Todas las rutas exigen sesión: sin JWT válido o con la sesión revocada → `401`; sin el permiso de la operación → `403`. Ninguna se reenvía antes de esas validaciones.
 
 ### Propagación de identidad
-El Gateway elimina de la petición entrante toda cabecera `X-User-*`, `X-Request-Id` y `X-Forwarded-*`, además de `Authorization`, `Cookie` y las cabeceras hop-by-hop. Luego inyecta los valores confiables tomados de la sesión:
+El Gateway elimina de la petición entrante toda cabecera `X-User-*` y `X-Forwarded-*`, además de `Authorization`, `Cookie` y las cabeceras hop-by-hop. Luego inyecta los valores confiables tomados de la sesión:
 
 - `X-User-Id`: ID del usuario autenticado.
 - `X-User-Email`: correo del usuario.
 - `X-User-Roles`: roles separados por coma (ej. `VENDEDOR`).
 - `X-User-Permissions`: permisos separados por coma (ej. `productos:leer,ventas:escribir,ventas:leer`).
-- `X-Request-Id`: UUID que genera el Gateway. Es el mismo que aparece en la respuesta al cliente, en el log de acceso y en `evento_autenticacion`.
+- `X-Request-Id`: si el cliente envía un UUID válido se conserva (la web lo muestra como "Ref." en sus errores); cualquier otro valor se reemplaza por un UUID generado por el Gateway. Es el mismo que aparece en la respuesta al cliente, en el log de acceso, en `evento_autenticacion` y en el servicio destino.
 
 Los servicios internos deben confiar en estas cabeceras y no en el JWT, que no se les reenvía.
 

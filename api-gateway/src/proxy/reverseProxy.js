@@ -42,8 +42,8 @@ function stripHopByHop(headers) {
 /**
  * Construye las cabeceras que recibe el microservicio destino.
  *
- * - Descarta cualquier cabecera `X-User-*` o `X-Request-Id` enviada por el cliente:
- *   solo el Gateway puede establecerlas.
+ * - Descarta cualquier cabecera `X-User-*` enviada por el cliente: solo el Gateway puede
+ *   establecerlas. `X-Request-Id` se reemplaza por el valor validado de getRequestId.
  * - Descarta `Authorization`: el JWT termina en el Gateway y la identidad viaja en
  *   las cabeceras confiables.
  * - Inyecta X-User-Id, X-User-Email, X-User-Roles, X-User-Permissions y X-Request-Id.
