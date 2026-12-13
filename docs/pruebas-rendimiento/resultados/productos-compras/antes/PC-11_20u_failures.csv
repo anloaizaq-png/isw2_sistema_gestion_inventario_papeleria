@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,[PC-11] GET /api/compras/proveedores/{id},"CatchResponseError('HTTP 502: {""status"":""error"",""error"":""BadGateway"",""message"":""Error de comunicación con el microservicio \'compras-service\'"",""timestamp"":""2026-12-12T23:47:49.780Z"",""details"":{""service"":""compras-service"",""code"":""EC')",1,2026-12-12T23:47:49Z,2026-12-12T23:47:49Z

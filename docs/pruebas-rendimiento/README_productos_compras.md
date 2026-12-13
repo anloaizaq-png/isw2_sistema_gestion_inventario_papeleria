@@ -102,7 +102,38 @@ Duración aproximada de una fase completa: 75 minutos (PC-11 dura 30 y PC-09 18)
 
 Los archivos quedan en `resultados/productos-compras/antes/` y `resultados/productos-compras/despues/`.
 
-### 4.1 Entrega 3 (referencia)
+### 4.1 Entrega 4: antes y después (Minikube, a través del Gateway, 12/12/2026)
+
+Tablas completas (todos los escenarios, escalones, fases y recursos): [resultados/productos-compras/comparacion.md](resultados/productos-compras/comparacion.md). Archivos de Locust por escenario en `antes/` y `despues/`; reinicios de los pods en `antes/reinicios.txt` y `despues/reinicios.txt`.
+
+| Indicador | Antes (1.0, 1 réplica, sin HPA) | Después (1.1, paginación y HPA 2–5) |
+| :--- | :---: | :---: |
+| Fallos en los 15 escenarios | 0–0,03 % salvo estrés y pico | 0 % en 13 de 15 |
+| PC-04 búsqueda (50 u) | 54 RPS, media 586 ms | **94 RPS, media 206 ms** |
+| PC-07 listado de categorías (50 u, 5 min) | 52 RPS, media 642 ms | **103 RPS, media 172 ms** |
+| PC-09 último escalón que cumple RNF06 | 75 usuarios | **100 usuarios** |
+| PC-09 errores con 150, 200 y 300 usuarios | 94,3 %, 95,4 %, 96,3 % | **0 %, 0 %, 0,11 %** |
+| PC-09 recuperación (10 u) | 41,3 % de errores, p95 3.018 ms | **0 %, p95 48 ms** |
+| PC-11 resistencia (20 u, 30 min) | media 20 ms, 1 fallo en 111.971 | media 23 ms, 0 fallos en 110.710 |
+| PC-15 base (10 u) | p95 1.287 ms | **p95 42 ms** |
+| PC-15 pico (200 u) | 26,1 % de errores | 21,7 % de errores |
+| PC-15 recuperación (10 u) | 1,84 % de errores (no cumple) | **0,88 % (cumple)** |
+| Réplicas máximas de Productos | 1 | 5 |
+| Reinicios de Productos durante la fase | **4** (sonda de vida sin respuesta) | **0** |
+
+**Análisis**
+
+- **Paginación.** Los listados dejan de crecer con los datos: la base del pico (que lista proveedores) bajó de 1,3 s a 42 ms de p95 y el listado de categorías duplicó su capacidad.
+- **Escalado (RNF05).** Con una sola réplica, Productos se quedaba en su límite de CPU (500m) y, al no responder `/health` a tiempo, Kubernetes lo reiniciaba (código 137, *liveness probe failed*): la sobrecarga se convertía en caída (94–96 % de errores) y la recuperación fallaba. Con el HPA, Productos llegó a 5 réplicas (hasta 1.195m de CPU entre todas), no se reinició y el sistema se degrada de forma gradual y se recupera solo.
+- **RNF06.** Con la carga alta que el equipo definió en la Entrega 2 (100 usuarios), las consultas cumplen p95 ≤ 2 s; antes el límite era 75. Por encima de 100 usuarios (estrés) se espera degradación, y ya no hay caídas.
+- **Cuello de botella restante: el Gateway.** En casi todos los escenarios el sistema se queda en 90–100 peticiones por segundo en ambas fases, mientras el Gateway (1 réplica) llega a 480–497m, es decir, a su límite de 500m. Las réplicas de Productos solo ayudan hasta ese punto; el siguiente paso sería escalar el Gateway.
+- **Proveedores y Compras sin HPA.** En PC-10, PC-11 y PC-15 Compras llega a su límite de CPU (500m) y en el pico de la fase después se reinició una vez. Por eso PC-10 no mejoró y el pico conserva errores. Recomendación: un HPA también para Compras.
+- **Pico instantáneo.** El HPA tarda 1–2 minutos en crear réplicas y el pico dura 1 minuto: el salto se atiende con las réplicas mínimas. Para picos conocidos (temporada escolar) se recomienda subir las réplicas mínimas antes.
+- **PC-13** (crear órdenes, 20 u) tarda unos 2,1 s en ambas fases porque Compras valida cada producto en Productos una por una. Es una escritura (RNF06 se refiere a consultas); mejora posible: validar todos los productos en una sola consulta.
+- **Resistencia.** En 30 minutos no hubo degradación ni crecimiento de memoria en Compras (máximo 184–189 MiB).
+- **Limitaciones del entorno.** Todo corre en un portátil de 4 CPU (14 pods, 6 bases MySQL y Locust en la misma máquina); los valores absolutos serían mayores en un clúster real, pero la comparación es válida porque ambas fases usaron el mismo equipo, el mismo Gateway (1.3) y los mismos datos.
+
+### 4.2 Entrega 3 (referencia)
 
 #### Resultados preliminares
 

@@ -1,0 +1,44 @@
+[2026-12-12 22:31:35,871] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 22:31:35,872] adm-Lenovo/INFO/locust.runners: Shape test starting.
+[2026-12-12 22:31:35,873] adm-Lenovo/INFO/locust.runners: Shape worker starting
+[2026-12-12 22:31:35,873] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 10.00 spawn rate
+[2026-12-12 22:31:36,398] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 10.00 per second
+[2026-12-12 22:31:36,400] adm-Lenovo/INFO/locust.runners: All users spawned: {"ComprasUser": 5, "ProductosUser": 5} (10 total users)
+[2026-12-12 22:33:36,125] adm-Lenovo/INFO/locust.runners: Shape test updating to 200 users at 200.00 spawn rate
+[2026-12-12 22:33:36,126] adm-Lenovo/WARNING/locust.runners: Your selected spawn rate is very high (>100), and this is known to sometimes cause issues. Do you really need to ramp up that fast?
+[2026-12-12 22:33:36,127] adm-Lenovo/INFO/locust.runners: Ramping to 200 users at a rate of 200.00 per second
+[2026-12-12 22:33:36,175] adm-Lenovo/INFO/locust.runners: All users spawned: {"ComprasUser": 100, "ProductosUser": 100} (200 total users)
+[2026-12-12 22:34:36,685] adm-Lenovo/INFO/locust.runners: Shape test updating to 10 users at 200.00 spawn rate
+[2026-12-12 22:34:36,685] adm-Lenovo/WARNING/locust.runners: Your selected spawn rate is very high (>100), and this is known to sometimes cause issues. Do you really need to ramp up that fast?
+[2026-12-12 22:34:36,686] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 200.00 per second
+[2026-12-12 22:34:36,743] adm-Lenovo/INFO/locust.runners: All users spawned: {"ComprasUser": 5, "ProductosUser": 5} (10 total users)
+[2026-12-12 22:37:36,387] adm-Lenovo/INFO/locust.runners: Shape test stopping
+[2026-12-12 22:37:36,449] adm-Lenovo/INFO/locust.main: Shape test completed, shutting down
+[2026-12-12 22:37:36,534] adm-Lenovo/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [PC-09/15] GET /api/productos                                                   8523     0(0.00%) |    573      11    8291     44 |   23.65        0.00
+GET      [PC-15] GET /api/compras/proveedores                                            5223   200(3.83%) |   1106       7   10126     27 |   14.49        0.55
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     13746   200(1.45%) |    776       7   10126     34 |   38.14        0.55
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [PC-09/15] GET /api/productos                                                          44    900   1000   1100   1300   1500   2100   3500   8100   8291   8291   8523
+GET      [PC-15] GET /api/compras/proveedores                                                   27     36     50   1700   4200   6600  10000  10000  10000  10000  10000   5223
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             34    730   1000   1100   1600   4000   6900  10000  10000  10000  10000  13746
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+200                GET [PC-15] GET /api/compras/proveedores: HTTP 0:                                                   
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[datos de prueba] productos=99 proveedores=100 bodega=1
+
+[fases] pico: resultados por fase en docs/pruebas-rendimiento/resultados/productos-compras/despues/PC-15_fases.csv
+  base (10 usuarios)           rps=30.4    media=24     p95=42     errores=0.0% cumple=si
+  pico (200 usuarios)          rps=86.4    media=2135   p95=10003  errores=21.66% cumple=no
+  recuperacion (10 usuarios)   rps=28.9    media=47     p95=49     errores=0.88% cumple=si

@@ -1,0 +1,16 @@
+== productos-service-6d6c54bc58-jsjn2
+Error (código 137)
+53m         Warning   Unhealthy   pod/productos-service-6d6c54bc58-jsjn2   Liveness probe failed: Get "http://10.244.0.27:8080/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+51m         Warning   Unhealthy   pod/productos-service-6d6c54bc58-jsjn2   Readiness probe failed: Get "http://10.244.0.27:8080/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+49m         Normal    Killing     pod/productos-service-6d6c54bc58-jsjn2   Container productos failed liveness probe, will be restarted
+49m         Normal    Pulled      pod/productos-service-6d6c54bc58-jsjn2   Container image "cotton-productos:1.0" already present on machine and can be accessed by the pod
+49m         Normal    Created     pod/productos-service-6d6c54bc58-jsjn2   Container created
+49m         Normal    Started     pod/productos-service-6d6c54bc58-jsjn2   Container started
+== compras-service-5597bb96d6-22mzd
+Error (código 137)
+7m44s       Normal    Killing     pod/compras-service-5597bb96d6-22mzd   Container compras failed liveness probe, will be restarted
+7m23s       Warning   Unhealthy   pod/compras-service-5597bb96d6-22mzd   Readiness probe failed: Get "http://10.244.0.28:8080/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7m14s       Normal    Pulled      pod/compras-service-5597bb96d6-22mzd   Container image "cotton-compras:1.0" already present on machine and can be accessed by the pod
+7m14s       Warning   Unhealthy   pod/compras-service-5597bb96d6-22mzd   Readiness probe failed: Get "http://10.244.0.28:8080/health": read tcp 10.244.0.1:41188->10.244.0.28:8080: read: connection reset by peer
+7m13s       Normal    Created     pod/compras-service-5597bb96d6-22mzd   Container created
+7m13s       Normal    Started     pod/compras-service-5597bb96d6-22mzd   Container started

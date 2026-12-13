@@ -1,0 +1,45 @@
+[2026-12-12 21:28:27,601] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 21:28:27,602] adm-Lenovo/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-12 21:28:28,745] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-12 21:28:32,748] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 21:29:26,665] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 21:29:26,826] adm-Lenovo/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [PC-06] (preparación) POST /api/productos                                       1295     0(0.00%) |     51      15     977     34 |   21.91        0.00
+DELETE   [PC-06] DELETE /api/productos/{id}                                              1293     0(0.00%) |     48      14    1064     34 |   21.87        0.00
+GET      [PC-06] GET tras la baja                                                        1291     0(0.00%) |     26       8     163     21 |   21.84        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3879     0(0.00%) |     41       8    1064     30 |   65.62        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [PC-06] (preparación) POST /api/productos                                              34     46     54     60     75     93    160    590    977    977    977   1295
+DELETE   [PC-06] DELETE /api/productos/{id}                                                     34     43     52     57     73     91    120    500   1064   1064   1064   1293
+GET      [PC-06] GET tras la baja                                                               21     28     34     38     49     61     76     93    150    160    160   1291
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             30     39     47     52     67     83    110    280    980   1064   1064   3879
+
+[datos de prueba] productos=99 proveedores=100 bodega=1
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "/home/user/venv-locust/lib/python3.14/site-packages/locust/stats.py", line 1176, in stats_writer
+    self._write_data_rows(now)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/user/venv-locust/lib/python3.14/site-packages/locust/stats.py", line 1190, in _write_data_rows
+    self.requests_csv_filehandle.seek(self.requests_csv_data_start)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.
+2026-12-13T02:29:26Z <Greenlet at 0x72f1df6ae3e0: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x72f1df4ed7f0>>> failed with ValueError
+
+[2026-12-12 21:29:26,832] adm-Lenovo/CRITICAL/locust.main: Unhandled exception in greenlet: <Greenlet at 0x72f1df6ae3e0: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x72f1df4ed7f0>>>
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "/home/user/venv-locust/lib/python3.14/site-packages/locust/stats.py", line 1176, in stats_writer
+    self._write_data_rows(now)
+    ^^^^^^^
+  File "/home/user/venv-locust/lib/python3.14/site-packages/locust/stats.py", line 1190, in _write_data_rows
+    self.requests_csv_filehandle.seek(self.requests_csv_data_start)
+    ^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.

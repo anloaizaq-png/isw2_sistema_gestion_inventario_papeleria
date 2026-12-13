@@ -1,0 +1,4 @@
+fase,usuarios,peticiones,rps,media_ms,p95_ms,p99_ms,errores_pct,cumple_rnf06
+base (10 usuarios),10,1982,18.9,226,1287,1546,0.0,si
+pico (200 usuarios),200,3792,84.3,2139,10003,10015,26.11,no
+recuperacion (10 usuarios),10,3097,18.8,232,1305,2749,1.84,no

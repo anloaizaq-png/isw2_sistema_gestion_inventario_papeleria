@@ -1,0 +1,28 @@
+[2026-12-12 19:13:21,154] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 19:13:21,155] adm-Lenovo/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-12 19:13:22,130] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-12 19:13:26,135] adm-Lenovo/INFO/locust.runners: All users spawned: {"ComprasUser": 10} (10 total users)
+[2026-12-12 19:14:20,707] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 19:14:20,832] adm-Lenovo/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [PC-14] (preparación) POST /ordenes-compra                                       347     0(0.00%) |    522      48     904    530 |    5.82        0.00
+PUT      [PC-14] (preparación) PUT cancelar                                               169     0(0.00%) |    303      16     775    300 |    2.84        0.00
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir                             350     0(0.00%) |    615      97     992    610 |    5.87        0.00
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir (cancelada)                 168     0(0.00%) |    186       9     515    190 |    2.82        0.00
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir (cerrada)                   173     0(0.00%) |    201      11     561    200 |    2.90        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1207     0(0.00%) |    426       9     992    430 |   20.26        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [PC-14] (preparación) POST /ordenes-compra                                            530    590    600    630    680    720    800    810    900    900    900    347
+PUT      [PC-14] (preparación) PUT cancelar                                                    300    340    390    400    420    480    520    680    775    775    775    169
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir                                  610    690    700    720    790    800    880    900    990    990    990    350
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir (cancelada)                      190    210    270    280    300    380    470    490    515    515    515    168
+PUT      [PC-14] PUT /api/compras/ordenes-compra/{id}/recibir (cerrada)                        200    220    260    280    310    370    390    420    560    560    560    173
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            430    560    600    620    700    760    800    830    970    990    990   1207
+
+[datos de prueba] productos=99 proveedores=2660 bodega=1

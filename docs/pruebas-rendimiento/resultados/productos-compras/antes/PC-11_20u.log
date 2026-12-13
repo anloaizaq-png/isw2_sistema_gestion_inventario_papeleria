@@ -1,0 +1,26 @@
+[2026-12-12 18:41:19,281] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 18:41:19,282] adm-Lenovo/INFO/locust.main: Run time limit set to 1800 seconds
+[2026-12-12 18:41:19,881] adm-Lenovo/INFO/locust.runners: Ramping to 20 users at a rate of 5.00 per second
+[2026-12-12 18:41:22,886] adm-Lenovo/INFO/locust.runners: All users spawned: {"ComprasUser": 20} (20 total users)
+[2026-12-12 19:11:18,949] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 19:11:19,090] adm-Lenovo/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [PC-11] GET /api/compras/proveedores/{id}                                     111971     1(0.00%) |     20       7     720     16 |   62.22        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                    111971     1(0.00%) |     20       7     720     16 |   62.22        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [PC-11] GET /api/compras/proveedores/{id}                                              16     20     23     26     35     45     62     78    180    360    720 111971
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             16     20     23     26     35     45     62     78    180    360    720 111971
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  GET [PC-11] GET /api/compras/proveedores/{id}: HTTP 502: {"status":"error","error":"BadGateway","message":"Error de comunicación con el microservicio 'compras-service'","timestamp":"2026-12-12T23:47:49.780Z","details":{"service":"compras-service","code":"EC
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[datos de prueba] productos=99 proveedores=3 bodega=1
