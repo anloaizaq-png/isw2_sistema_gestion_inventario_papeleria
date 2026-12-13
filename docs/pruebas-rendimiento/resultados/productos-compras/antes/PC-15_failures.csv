@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,[PC-15] GET /api/compras/proveedores,CatchResponseError('HTTP 0: '),292,2026-12-13T00:16:32Z,2026-12-13T00:17:00Z

@@ -1,0 +1,20 @@
+[2026-12-12 21:27:26,252] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 21:27:26,253] adm-Lenovo/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-12 21:27:26,754] adm-Lenovo/INFO/locust.runners: Ramping to 20 users at a rate of 5.00 per second
+[2026-12-12 21:27:29,757] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 20} (20 total users)
+[2026-12-12 21:28:25,791] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 21:28:25,911] adm-Lenovo/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+PUT      [PC-05] PUT /api/productos/{id}                                                 3291     0(0.00%) |     52      16     384     38 |   55.25        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3291     0(0.00%) |     52      16     384     38 |   55.25        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+PUT      [PC-05] PUT /api/productos/{id}                                                        38     51     62     72    110    140    180    210    290    380    380   3291
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             38     51     62     72    110    140    180    210    290    380    380   3291
+
+[datos de prueba] productos=99 proveedores=100 bodega=1

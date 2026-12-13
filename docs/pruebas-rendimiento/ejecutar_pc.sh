@@ -11,6 +11,7 @@
 #   <escenario>_stats.csv / .html / .log   salida de Locust
 #   PC-09_escalones.csv, PC-15_fases.csv    resultados por escalón o fase
 #   recursos.log                             CPU, memoria y réplicas cada 15 s
+# Resumen y comparación: python3 docs/pruebas-rendimiento/resumir_pc.py
 # =====================================================================
 set -uo pipefail
 
@@ -60,6 +61,7 @@ echo "$ESCENARIOS" | while IFS='|' read -r etq clases usuarios tasa duracion; do
   [ -z "$etq" ] && continue
   if [ "$SELECCION" != "  " ] && [[ "$SELECCION" != *" $etq "* ]]; then continue; fi
   echo; echo "==> $etq ($(date '+%H:%M:%S'))"
+  echo "### $etq inicio" >> "$DIR/recursos.log"   # marca para separar los recursos por escenario
   if [ "$usuarios" = "estres" ] || [ "$usuarios" = "pico" ]; then
     nombre="$etq"
     [ "$usuarios" = "estres" ] && salida="$DIR/PC-09_escalones.csv" || salida="$DIR/PC-15_fases.csv"

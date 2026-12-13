@@ -1,0 +1,5 @@
+NAME                                 READY   STATUS    RESTARTS      AGE
+compras-service-d6748b755-tjrqf      1/1     Running   1 (32m ago)   3h40m
+gateway-service-ff55bd4b7-hrt4l      1/1     Running   0             110m
+productos-service-7cf98dbbff-d5gxs   1/1     Running   0             3h40m
+productos-service-7cf98dbbff-mk4cl   1/1     Running   0             3h40m

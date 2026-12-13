@@ -1,0 +1,30 @@
+[2026-12-12 18:11:15,846] adm-Lenovo/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-12 18:11:15,847] adm-Lenovo/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-12 18:11:16,405] adm-Lenovo/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-12 18:11:20,422] adm-Lenovo/INFO/locust.runners: All users spawned: {"ProductosUser": 10} (10 total users)
+[2026-12-12 18:12:15,481] adm-Lenovo/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-12 18:12:15,580] adm-Lenovo/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [PC-06] (preparación) POST /api/productos                                       1291     1(0.08%) |     50      12     237     43 |   21.64        0.02
+DELETE   [PC-06] DELETE /api/productos/{id}                                              1290     0(0.00%) |     55      14     198     50 |   21.63        0.00
+GET      [PC-06] GET tras la baja                                                        1290     0(0.00%) |     35       8     138     27 |   21.63        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3871     1(0.03%) |     47       8     237     38 |   64.89        0.02
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [PC-06] (preparación) POST /api/productos                                              43     60     70     76     93    100    120    140    230    237    237   1291
+DELETE   [PC-06] DELETE /api/productos/{id}                                                     50     73     84     89     98    110    120    150    190    198    198   1290
+GET      [PC-06] GET tras la baja                                                               27     41     52     59     75     85     93    100    138    138    138   1290
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             38     57     70     77     91    100    110    130    200    237    237   3871
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  POST [PC-06] (preparación) POST /api/productos: HTTPError('502 Server Error: Bad Gateway for url: [PC-06] (preparación) POST /api/productos')
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[datos de prueba] productos=99 proveedores=3 bodega=1
