@@ -4,20 +4,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import Base, engine
+from app.arranque import inicializar
+from app.observabilidad import configurar_logging, registrar_peticiones
 from app.routers.ventas import router as ventas_router
 
+configurar_logging()
 logger = logging.getLogger("ventas-service")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Verificación y creación de tablas en la base de datos si no existen
+    # Tablas con reintentos y columnas agregadas en versiones posteriores
     try:
-        Base.metadata.create_all(bind=engine)
-        logger.info("Tablas de base de datos de ventas verificadas/creadas exitosamente.")
+        inicializar()
     except Exception as exc:
-        logger.warning("No se pudieron verificar/crear tablas automáticamente en arranque: %s", exc)
+        logger.error("No se pudo preparar la base de datos en el arranque: %s", exc)
     yield
 
 
@@ -36,12 +37,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+registrar_peticiones(app)
 app.include_router(ventas_router)
 
 
 @app.get("/health", tags=["health"])
-def health_check():
+async def health_check():
     """
+    Asíncrono y sin E/S: se atiende en el bucle de eventos aunque todos los hilos del
+    threadpool estén ocupados con peticiones lentas, así las sondas de Kubernetes no
+    matan el pod por una saturación pasajera.
+
     Endpoint para verificación de salud HTTP del servicio.
     """
     return {"status": "ok", "service": "ventas-service"}

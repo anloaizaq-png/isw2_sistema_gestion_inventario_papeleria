@@ -36,6 +36,7 @@ class VentaResponse(BaseModel):
     total: Decimal
     fecha: datetime
     operacion_id: Optional[str] = None
+    motivo_cancelacion: Optional[str] = None
     detalles: List[DetalleVentaResponse] = []
 
     model_config = ConfigDict(from_attributes=True)

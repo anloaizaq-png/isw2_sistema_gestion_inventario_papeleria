@@ -1,0 +1,36 @@
+[2026-12-09 14:06:29,408] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:06:29,411] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-09 14:06:29,412] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 80 users at a rate of 10.00 per second
+[2026-12-09 14:06:36,462] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 80} (80 total users)
+[2026-12-09 14:08:28,996] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:08:29,089] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [P3-03] GET /api/inventario/stock?bodega_id                                    24290     0(0.00%) |     63       3    3777     13 |  203.12        0.00
+POST     [aux] POST /api/auth/login                                                        80     0(0.00%) |   6016    2158    9749   6500 |    0.67        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     24370     0(0.00%) |     82       3    9749     13 |  203.79        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [P3-03] GET /api/inventario/stock?bodega_id                                            13     18     23     29     65    120    420   1800   3600   3700   3800  24290
+POST     [aux] POST /api/auth/login                                                           6500   7900   8100   8700   8800   9400   9700   9700   9700   9700   9700     80
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             13     18     24     30     68    130    900   2200   7900   9600   9700  24370
+
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "/Users/anamariagonzalescanon/Library/Application Support/pipx/venvs/locust/lib/python3.15/site-packages/locust/stats.py", line 1170, in stats_writer
+    self.requests_csv_filehandle.seek(requests_csv_data_start)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.
+2026-12-09T19:08:29Z <Greenlet at 0x10815ee80: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x1081bc830>>> failed with ValueError
+
+[2026-12-09 14:08:29,095] MacBook-Air-de-Ana/CRITICAL/locust.main: Unhandled exception in greenlet: <Greenlet at 0x10815ee80: <bound method StatsCSVFileWriter.stats_writer of <locust.stats.StatsCSVFileWriter object at 0x1081bc830>>>
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "/Users/anamariagonzalescanon/Library/Application Support/pipx/venvs/locust/lib/python3.15/site-packages/locust/stats.py", line 1170, in stats_writer
+    self.requests_csv_filehandle.seek(requests_csv_data_start)
+    ^^^^^^^
+ValueError: I/O operation on closed file.

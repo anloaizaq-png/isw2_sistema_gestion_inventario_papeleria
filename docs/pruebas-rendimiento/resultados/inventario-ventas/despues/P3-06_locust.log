@@ -1,0 +1,21 @@
+[2026-12-09 14:57:26,189] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:57:26,191] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 14:57:26,192] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-12-09 14:57:30,208] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 5} (5 total users)
+[2026-12-09 14:58:25,877] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:58:25,968] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-06] POST /api/inventario/descuentos                                          902     0(0.00%) |     15       6     275     12 |   15.11        0.00
+POST     [aux] POST /api/auth/login                                                         5     0(0.00%) |    164     136     244    150 |    0.08        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                       907     0(0.00%) |     16       6     275     12 |   15.20        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-06] POST /api/inventario/descuentos                                                12     13     15     16     22     44     51     83    280    280    280    902
+POST     [aux] POST /api/auth/login                                                            150    150    150    240    240    240    240    240    240    240    240      5
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             12     13     15     16     22     45     56    110    280    280    280    907
+

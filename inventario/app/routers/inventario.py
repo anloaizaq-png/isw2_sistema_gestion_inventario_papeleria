@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.arranque import TIPO_ENTRADA_TRASLADO, operacion_entrada_traslado
 from app.database import get_db
 from app.services.productos_client import verificar_producto_activo
 
@@ -123,7 +124,7 @@ def listar_movimientos(
 
 
 @router.post("/movimientos", response_model=schemas.MovimientoResponse, status_code=status.HTTP_201_CREATED)
-async def registrar_movimiento(
+def registrar_movimiento(
     payload: schemas.MovimientoCreate,
     x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
     db: Session = Depends(get_db),
@@ -145,7 +146,7 @@ async def registrar_movimiento(
         return movimiento_existente
 
     # 2. Validación de producto en servicio Productos
-    await verificar_producto_activo(payload.producto_id)
+    verificar_producto_activo(payload.producto_id)
 
     # 3. Validación de bodega
     bodega = db.query(models.Bodega).filter(models.Bodega.id == payload.bodega_id).first()
@@ -628,9 +629,23 @@ def trasladar_stock(
             tipo="TRASLADO",
             cantidad=payload.cantidad,
             usuario_id=usuario_id,
-            fecha=datetime.utcnow(),
+            fecha=traslado.fecha,
         )
         db.add(movimiento)
+        # Entrada en la bodega destino: así el kardex de cada bodega queda completo
+        # y su saldo coincide con el stock.
+        db.add(
+            models.Movimiento(
+                existencia_id=existencia_destino.id,
+                bodega_id=payload.bodega_destino_id,
+                traslado_id=traslado.id,
+                operacion_id=operacion_entrada_traslado(traslado.id),
+                tipo=TIPO_ENTRADA_TRASLADO,
+                cantidad=payload.cantidad,
+                usuario_id=usuario_id,
+                fecha=traslado.fecha,
+            )
+        )
         db.commit()
         db.refresh(existencia_origen)
         db.refresh(existencia_destino)

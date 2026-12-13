@@ -1,0 +1,7 @@
+NAME                                 READY   STATUS    RESTARTS   AGE     IP            NODE       NOMINATED NODE   READINESS GATES
+inventario-service-67f75fc79-7hzrq   1/1     Running   0          3m7s    10.244.0.16   minikube   <none>           <none>
+inventario-service-67f75fc79-95tv8   1/1     Running   0          7m33s   10.244.0.11   minikube   <none>           <none>
+inventario-service-67f75fc79-l6lpk   1/1     Running   0          97s     10.244.0.18   minikube   <none>           <none>
+inventario-service-67f75fc79-rq22f   1/1     Running   0          3m37s   10.244.0.14   minikube   <none>           <none>
+inventario-service-67f75fc79-vw4qj   1/1     Running   0          3m7s    10.244.0.15   minikube   <none>           <none>
+inventario-service-67f75fc79-z2q2l   1/1     Running   0          97s     10.244.0.17   minikube   <none>           <none>

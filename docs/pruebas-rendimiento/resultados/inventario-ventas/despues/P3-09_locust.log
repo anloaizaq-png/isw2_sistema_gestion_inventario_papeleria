@@ -1,0 +1,21 @@
+[2026-12-09 15:08:15,705] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 15:08:15,709] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 15:08:15,710] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-09 15:08:19,731] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 10} (10 total users)
+[2026-12-09 15:09:15,309] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 15:09:15,395] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-09] POST /api/ventas                                                        1729     0(0.00%) |     33       9    1122     22 |   28.99        0.00
+POST     [aux] POST /api/auth/login                                                        10     0(0.00%) |    394     298     517    380 |    0.17        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1739     0(0.00%) |     35       9    1122     22 |   29.16        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-09] POST /api/ventas                                                               22     33     43     45     53     64     96    160   1100   1100   1100   1729
+POST     [aux] POST /api/auth/login                                                            380    400    400    510    520    520    520    520    520    520    520     10
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             22     33     43     45     54     65    130    300   1100   1100   1100   1739
+

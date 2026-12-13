@@ -2,8 +2,12 @@ import httpx
 from fastapi import HTTPException, status
 from app.config import settings
 
+# Cliente HTTP compartido (keep-alive) y síncrono: el endpoint que lo usa corre en el threadpool,
+# así una espera de bloqueo en MySQL no detiene el bucle de eventos de Uvicorn.
+_cliente = httpx.Client(timeout=5.0, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20))
 
-async def verificar_producto_activo(producto_id: int) -> dict:
+
+def verificar_producto_activo(producto_id: int) -> dict:
     """
     Consulta GET {PRODUCTOS_URL}/api/productos/{producto_id}
     para verificar que el producto exista y se encuentre activo.
@@ -12,8 +16,7 @@ async def verificar_producto_activo(producto_id: int) -> dict:
     """
     url = f"{settings.PRODUCTOS_URL.rstrip('/')}/api/productos/{producto_id}"
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url)
+        response = _cliente.get(url)
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

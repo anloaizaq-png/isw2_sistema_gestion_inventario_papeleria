@@ -1,0 +1,33 @@
+{
+  "ronda": "antes",
+  "bodega_a": 1,
+  "bodega_b": 2,
+  "productos_amplios": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "producto_escaso": 20,
+  "stock_escaso_inicial": 150,
+  "venta_p3_14": {
+    "id": 1,
+    "detalle_venta_id": 1,
+    "cantidad_vendida": 40
+  }
+}

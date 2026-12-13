@@ -1,0 +1,27 @@
+[2026-12-09 14:36:14,411] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:36:14,417] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 14:36:14,418] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-12-09 14:36:18,498] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 5} (5 total users)
+[2026-12-09 14:37:13,999] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:37:14,078] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-13] POST /api/ventas/{id}/devoluciones                                       528     0(0.00%) |     68      19     298     61 |    8.86        0.00
+POST     [P3-13] POST devoluciones excedente (409 esperado)                               527     0(0.00%) |     31       5     119     20 |    8.85        0.00
+POST     [aux] POST /api/auth/login                                                         5     0(0.00%) |    232     139     378    220 |    0.08        0.00
+POST     [aux] POST /api/ventas (preparación)                                             528     0(0.00%) |     55      17     250     44 |    8.86        0.00
+POST     [aux] POST /api/ventas/{id}/confirmacion (preparación)                           528     0(0.00%) |     92      26     638     80 |    8.86        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      2116     0(0.00%) |     62       5     638     50 |   35.52        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-13] POST /api/ventas/{id}/devoluciones                                             61     81     91     98    120    150    170    190    300    300    300    528
+POST     [P3-13] POST devoluciones excedente (409 esperado)                                     20     37     49     54     68     78    100    110    120    120    120    527
+POST     [aux] POST /api/auth/login                                                            220    270    270    380    380    380    380    380    380    380    380      5
+POST     [aux] POST /api/ventas (preparación)                                                   44     59     71     78     98    120    150    170    250    250    250    528
+POST     [aux] POST /api/ventas/{id}/confirmacion (preparación)                                 80    110    120    130    170    190    230    260    640    640    640    528
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             50     69     85     95    120    150    190    230    320    640    640   2116
+
