@@ -86,8 +86,8 @@
       ],
       columnas: [["Orden"], ["Proveedor"], ["Fecha de creación"], ["Estado"], ["Total", "der"]],
       fila: (i) => [
-        AB.celda(AB.texto(`OC #${i.id}`, "font-mono text-mono-sm text-plum-ink")),
-        AB.celda(AB.texto(`Proveedor #${i.proveedor_id}`, "font-body text-body-sm text-plum-ink")),
+        AB.celda(AB.texto(`OC-${i.id}`, "font-mono text-mono-sm text-plum-ink")),
+        AB.celda(AB.texto(AB.nombreProveedor(i.proveedor_id), "font-body text-body-sm text-plum-ink")),
         AB.celda(AB.texto(UI.fecha(i.fecha_creacion))),
         AB.celda(UI.insignia(estadoOrden(i.estado), i.estado === "cancelada" ? "error" : String(i.estado).startsWith("recibida") ? "exito" : "aviso")),
         AB.celdaNumero(UI.moneda(i.total), true),
@@ -102,7 +102,7 @@
           AB.tabla(
             [["Proveedor"], ["Órdenes", "der"], ["Total", "der"]],
             r.por_proveedor.map((p) =>
-              AB.fila(AB.celda(AB.texto(`Proveedor #${p.proveedor_id}`, "font-body text-body-sm text-plum-ink")), AB.celdaNumero(UI.numero(p.ordenes)), AB.celdaNumero(UI.moneda(p.total), true))
+              AB.fila(AB.celda(AB.texto(AB.nombreProveedor(p.proveedor_id), "font-body text-body-sm text-plum-ink")), AB.celdaNumero(UI.numero(p.ordenes)), AB.celdaNumero(UI.moneda(p.total), true))
             )
           )
         );
@@ -211,7 +211,7 @@
         if (!desde || !hasta) throw new Error("Elige las fechas desde y hasta.");
         if (hasta < desde) throw new Error("La fecha hasta no puede ser anterior a desde.");
       }
-      ruta = vista.ruta(desde, hasta);
+      ruta = vista.ruta(desde, AB.hastaParaConsulta(hasta));
     } catch (err) {
       UI.aviso(err.message, "aviso");
       return;
@@ -253,7 +253,7 @@
   AB.iniciar(async () => {
     activa = AB.pestanas($("pestanas"), PESTANAS, alCambiarPestana);
     pintarFiltro();
-    await Promise.all([AB.cargarProductos(), AB.cargarBodegas(), generar()]);
-    pintarContenido(); // repinta con nombres de bodegas y productos
+    await Promise.all([AB.cargarProductos(), AB.cargarBodegas(), AB.cargarProveedores(), generar()]);
+    pintarContenido(); // repinta con nombres de bodegas, productos y proveedores
   });
 })();

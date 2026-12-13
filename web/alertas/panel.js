@@ -132,8 +132,7 @@
     }
     // La clasificación usa los ingresos del mes en curso (UTC) del servicio; se piden las ventas del mismo período.
     const periodo = clasificacion[0].periodo_calculo; // "AAAA-MM"
-    const hastaUTC = new Date().toISOString().slice(0, 10);
-    const hasta = hastaUTC.startsWith(periodo) ? hastaUTC : AB.hoyISO();
+    const hasta = AB.hastaParaConsulta(AB.hoyISO());
     let ingresos = new Map();
     let totalIngresos = 0;
     try {

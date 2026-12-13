@@ -350,6 +350,16 @@
   }
 
   // ---------- Confirmación ----------
+  // Ventas e Inventario solo conocen los ids ("Stock insuficiente para producto 1 en bodega 1"):
+  // se reemplazan por el nombre del producto y de la bodega que la pantalla ya tiene cargados.
+  function conNombres(err) {
+    if (!err || typeof err.message !== "string") return err;
+    err.message = err.message
+      .replace(/\bproducto (\d+)/gi, (_, id) => `"${producto(Number(id)).nombre}"`)
+      .replace(/\bbodega (\d+)/gi, (_, id) => nombreBodega(Number(id)));
+    return err;
+  }
+
   async function confirmar(v) {
     const op = estado.opConfirmacion.get(v.id) || "web-conf-" + v.id + "-" + CCP.uuid();
     estado.opConfirmacion.set(v.id, op);
@@ -360,7 +370,7 @@
       await refrescarTras(v.id);
     } catch (err) {
       if (esDefinitivo(err)) estado.opConfirmacion.delete(v.id);
-      UI.avisoError(err);
+      UI.avisoError(conNombres(err));
       if (esDefinitivo(err)) refrescarTras(estado.seleccion && estado.seleccion.id);
     }
   }
@@ -626,7 +636,7 @@
   async function iniciar() {
     $("pie-gateway").textContent = CCP.gatewayUrl().replace(/^https?:\/\//, "");
     try {
-      estado.yo = await UI.prepararShell(iniciar);
+      estado.yo = await UI.prepararShell(iniciar, "ventas:leer");
       if (!estado.yo) return;
       pintarAcciones();
       pintarFiltros();
