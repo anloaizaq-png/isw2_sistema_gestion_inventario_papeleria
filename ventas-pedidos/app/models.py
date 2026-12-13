@@ -27,6 +27,7 @@ class Venta(Base):
     total = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
     fecha = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     operacion_id = Column(String(100), unique=True, nullable=True, index=True)
+    motivo_cancelacion = Column(String(255), nullable=True)  # se llena al cancelar un pedido
 
     detalles = relationship("DetalleVenta", back_populates="venta", cascade="all, delete-orphan")
     devoluciones = relationship("Devolucion", back_populates="venta", cascade="all, delete-orphan")

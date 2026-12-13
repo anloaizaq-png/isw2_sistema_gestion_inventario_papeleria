@@ -31,8 +31,8 @@ imagen_y_codigo() {
   case "$1" in
     gateway)    echo "cotton-gateway:1.4 api-gateway" ;;
     productos)  echo "cotton-productos:1.1 productos" ;;
-    inventario) echo "cotton-inventario:1.0 inventario" ;;
-    ventas)     echo "cotton-ventas:1.0 ventas-pedidos" ;;
+    inventario) echo "cotton-inventario:1.3 inventario" ;;
+    ventas)     echo "cotton-ventas:1.3 ventas-pedidos" ;;
     compras)    echo "cotton-compras:1.1 proveedores-compras" ;;
     analitica)  echo "cotton-analitica:1.0 alertas-analitica" ;;
   esac

@@ -1,393 +1,221 @@
 """
-Suite de Pruebas de Rendimiento con Locust (P3-01 a P3-15)
-Cotton Cloud Paper - Microservicios de Inventario y Ventas
+Pruebas de rendimiento P3-01 a P3-15: Inventario y Ventas (RNF06, RNF11).
 
-Cubre los 15 escenarios exactos del plan de pruebas:
-- P3-01: GET /api/inventario/stock - Carga normal (10 usuarios)
-- P3-02: GET /api/inventario/stock - Carga pico (40 usuarios)
-- P3-03: GET /api/inventario/stock - Estrés (80 usuarios)
-- P3-04: GET /api/inventario/disponibilidad - Carga normal (10 usuarios)
-- P3-05: GET /api/inventario/disponibilidad - Carga pico (40 usuarios)
-- P3-06: POST /api/inventario/descuentos - Carga normal (5 usuarios, garantizar sin stock negativo)
-- P3-07: POST /api/inventario/descuentos - Estrés (30 usuarios, evitar descuentos duplicados con operacion_id)
-- P3-08: POST /api/inventario/traslados - Carga pico (20 usuarios, actualizar bodegas sin duplicar unidades)
-- P3-09: POST /api/ventas - Carga normal (10 usuarios, sin pedidos duplicados)
-- P3-10: GET /api/ventas - Carga pico (40 usuarios, consultas simultáneas consistentes)
-- P3-11: POST /api/ventas/{id}/confirmacion - Carga normal (5 usuarios, confirmar solo con stock suficiente)
-- P3-12: POST /api/ventas/{id}/confirmacion - Estrés (30 usuarios, consistencia entre ventas y stock descontado)
-- P3-13: POST /api/ventas/{id}/devoluciones - Carga normal (5 usuarios, no superar cantidad vendida)
-- P3-14: POST /api/ventas/{id}/devoluciones - Estrés (20 usuarios, evitar devoluciones duplicadas)
-- P3-15: POST /api/ventas/{id}/confirmacion - Carga pico integración (40 usuarios, validar comunicación Ventas -> Inventario)
+Se ejecutan contra el sistema desplegado, siempre a través del API Gateway (NodePort 30080),
+con usuarios autenticados por JWT. Los IDs de bodegas, productos y ventas salen de datos_p3.json
+(generado por preparar_datos_p3.py), así que cada ronda trabaja con datos propios.
+
+Cada escenario se ejecuta por separado con --tags (ver ejecutar_p3.sh):
+
+  P3-01  GET  /api/inventario/stock (producto y bodega)  Carga normal   10 u  2/s  1m
+  P3-02  GET  /api/inventario/stock (todas)              Carga pico     40 u  5/s  1m
+  P3-03  GET  /api/inventario/stock (por bodega)         Estrés         80 u 10/s  2m
+  P3-04  GET  /api/inventario/disponibilidad             Carga normal   10 u  2/s  1m
+  P3-05  GET  /api/inventario/disponibilidad             Carga pico     40 u  5/s  1m
+  P3-06  POST /api/inventario/descuentos (stock escaso)  Carga normal    5 u  1/s  1m
+  P3-07  POST /api/inventario/descuentos (op repetidas)  Estrés         30 u  5/s  2m
+  P3-08  POST /api/inventario/traslados (A<->B)          Carga pico     20 u  4/s  1m
+  P3-09  POST /api/ventas                                 Carga normal   10 u  2/s  1m
+  P3-10  GET  /api/ventas?estado=                         Carga pico     40 u  5/s  1m
+  P3-11  POST /api/ventas/{id}/confirmacion               Carga normal    5 u  1/s  1m
+  P3-12  POST /api/ventas/{id}/confirmacion (escaso)      Estrés         30 u  5/s  2m
+  P3-13  POST /api/ventas/{id}/devoluciones               Carga normal    5 u  1/s  1m
+  P3-14  POST /api/ventas/{id}/devoluciones (op repet.)   Estrés         20 u  4/s  1m
+  P3-15  POST /api/ventas/{id}/confirmacion (2 ítems)     Pico integr.   40 u  5/s  1m
+
+Criterio de éxito de cada petición: el código HTTP esperado según las reglas de negocio
+(un 409 solo es éxito donde el rechazo es el comportamiento correcto, por ejemplo stock agotado).
+La consistencia de los datos se comprueba aparte, en la base de datos (verificar_consistencia_p3.py).
 """
 
+import json
 import os
 import random
 import uuid
-from locust import HttpUser, between, task, tag
+
+from locust import HttpUser, between, tag, task
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos_p3.json")) as f:
+    D = json.load(f)
+
+RONDA = D["ronda"]
+BA, BB = D["bodega_a"], D["bodega_b"]
+BODEGAS = [BA, BB]
+AMPLIOS = D["productos_amplios"]
+ESCASO = D["producto_escaso"]
+V14 = D["venta_p3_14"]
+POOL_DESCUENTOS = [f"p3-07-{RONDA}-pool-{i}" for i in range(14)]
+POOL_DEVOLUCIONES = [f"p3-14-{RONDA}-pool-{i}" for i in range(10)]
+
+CORREO = os.getenv("ADMIN_EMAIL", "admin@cottoncloud.com")
+PASSWORD = os.getenv("ADMIN_PASSWORD", "Admin1234*")
+# P3-10 paginado: con P3_10_LIMITE (p. ej. 50) cada petición pide una página de las primeras 10.
+# Sin la variable se pide el listado completo, como en las rondas antes/despues.
+P3_10_LIMITE = int(os.getenv("P3_10_LIMITE", "0"))
 
 
-# IDs base reutilizados para pruebas de carga
-PRODUCTO_IDS = [1, 2, 3, 4, 5]
-BODEGA_IDS = [1, 2]
-POOL_OPERACIONES_DESCUENTO = [f"op-desc-pool-{i}" for i in range(1, 15)]
-POOL_OPERACIONES_DEVOLUCION = [f"op-dev-pool-{i}" for i in range(1, 15)]
+def op(prefijo):
+    return f"{prefijo}-{RONDA}-{uuid.uuid4().hex[:12]}"
 
 
-class CottonCloudPaperUser(HttpUser):
-    """
-    Usuario simulado con soporte para todos los escenarios etiquetados (P3-01 a P3-15).
-    Permite ejecución individual por etiquetas:
-      locust -f locustfile_inventario_ventas.py --tags P3-01 --headless -u 10 -r 2 -t 1m
-    """
+class InventarioVentasUser(HttpUser):
     wait_time = between(0.1, 0.5)
 
-    # =========================================================================
-    # ESCENARIOS DE INVENTARIO (P3-01 a P3-08)
-    # =========================================================================
+    def on_start(self):
+        self._login()
 
-    @tag("P3-01", "inventario", "stock", "normal")
-    @task(5)
-    def p3_01_stock_carga_normal(self):
-        """P3-01: GET /api/inventario/stock — Carga normal (10 usuarios)"""
-        p_id = random.choice(PRODUCTO_IDS)
-        b_id = random.choice(BODEGA_IDS)
-        with self.client.get(
-            f"/api/inventario/stock?producto_id={p_id}&bodega_id={b_id}",
-            name="[P3-01] GET /api/inventario/stock (Normal)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
+    def _login(self):
+        r = self.client.post("/api/auth/login", json={"correo": CORREO, "password": PASSWORD},
+                             name="[aux] POST /api/auth/login")
+        r.raise_for_status()
+        self.client.headers["Authorization"] = "Bearer " + r.json()["data"]["accessToken"]
+
+    def _llamar(self, metodo, url, nombre, esperados, json_body=None):
+        """Hace la petición y la marca como fallo si el código no es uno de los esperados."""
+        with self.client.request(metodo, url, json=json_body, name=nombre, catch_response=True) as r:
+            if r.status_code == 401:
+                self._login()
+                r.failure("401: token renovado")
+            elif r.status_code in esperados:
+                r.success()
             else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+                r.failure(f"HTTP {r.status_code} (esperado {esperados}): {r.text[:200]}")
+            return r
 
-    @tag("P3-02", "inventario", "stock", "pico")
-    @task(4)
-    def p3_02_stock_carga_pico(self):
-        """P3-02: GET /api/inventario/stock — Carga pico (40 usuarios)"""
-        with self.client.get(
-            "/api/inventario/stock",
-            name="[P3-02] GET /api/inventario/stock (Pico)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    def _crear_venta(self, bodega, detalles):
+        r = self._llamar("POST", "/api/ventas", "[aux] POST /api/ventas (preparación)", (201,),
+                         {"bodega_id": bodega, "detalles": detalles})
+        return r.json() if r.status_code == 201 else None
 
-    @tag("P3-03", "inventario", "stock", "estres")
-    @task(3)
-    def p3_03_stock_estres(self):
-        """P3-03: GET /api/inventario/stock — Estrés (80 usuarios)"""
-        b_id = random.choice(BODEGA_IDS)
-        with self.client.get(
-            f"/api/inventario/stock?bodega_id={b_id}",
-            name="[P3-03] GET /api/inventario/stock (Estrés)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    # ---------------------------------------------------------------- Inventario
+    @tag("P3-01")
+    @task
+    def p3_01(self):
+        self._llamar("GET", f"/api/inventario/stock?producto_id={random.choice(AMPLIOS)}&bodega_id={random.choice(BODEGAS)}",
+                     "[P3-01] GET /api/inventario/stock?producto_id&bodega_id", (200,))
 
-    @tag("P3-04", "inventario", "disponibilidad", "normal")
-    @task(5)
-    def p3_04_disponibilidad_carga_normal(self):
-        """P3-04: GET /api/inventario/disponibilidad — Carga normal (10 usuarios)"""
-        p_id = random.choice(PRODUCTO_IDS)
-        b_id = random.choice(BODEGA_IDS)
-        cant = random.randint(1, 5)
-        with self.client.get(
-            f"/api/inventario/disponibilidad?producto_id={p_id}&bodega_id={b_id}&cantidad={cant}",
-            name="[P3-04] GET /api/inventario/disponibilidad (Normal)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-02")
+    @task
+    def p3_02(self):
+        self._llamar("GET", "/api/inventario/stock", "[P3-02] GET /api/inventario/stock", (200,))
 
-    @tag("P3-05", "inventario", "disponibilidad", "pico")
-    @task(4)
-    def p3_05_disponibilidad_carga_pico(self):
-        """P3-05: GET /api/inventario/disponibilidad — Carga pico (40 usuarios)"""
-        p_id = random.choice(PRODUCTO_IDS)
-        b_id = random.choice(BODEGA_IDS)
-        cant = random.randint(5, 20)
-        with self.client.get(
-            f"/api/inventario/disponibilidad?producto_id={p_id}&bodega_id={b_id}&cantidad={cant}",
-            name="[P3-05] GET /api/inventario/disponibilidad (Pico)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-03")
+    @task
+    def p3_03(self):
+        self._llamar("GET", f"/api/inventario/stock?bodega_id={random.choice(BODEGAS)}",
+                     "[P3-03] GET /api/inventario/stock?bodega_id", (200,))
 
-    @tag("P3-06", "inventario", "descuentos", "normal")
-    @task(3)
-    def p3_06_descuento_sin_stock_negativo(self):
-        """P3-06: POST /api/inventario/descuentos — Carga normal (5 usuarios, garantizar sin stock negativo)"""
-        payload = {
-            "operacion_id": f"p3-06-{uuid.uuid4()}",
-            "venta_id": random.randint(100, 999),
-            "producto_id": random.choice(PRODUCTO_IDS),
-            "bodega_id": random.choice(BODEGA_IDS),
-            "cantidad": random.randint(1, 3),
-        }
-        with self.client.post(
-            "/api/inventario/descuentos",
-            json=payload,
-            name="[P3-06] POST /api/inventario/descuentos (Normal)",
-            catch_response=True,
-        ) as response:
-            # 200: Descuento exitoso; 409: Stock insuficiente controlado (rechazo ACID correcto sin negativos)
-            if response.status_code in (200, 409):
-                response.success()
-            else:
-                response.failure(f"Código inesperado {response.status_code}: {response.text}")
+    @tag("P3-04")
+    @task
+    def p3_04(self):
+        self._llamar("GET", f"/api/inventario/disponibilidad?producto_id={random.choice(AMPLIOS)}"
+                            f"&bodega_id={random.choice(BODEGAS)}&cantidad={random.randint(1, 5)}",
+                     "[P3-04] GET /api/inventario/disponibilidad", (200,))
 
-    @tag("P3-07", "inventario", "descuentos", "estres", "idempotencia")
-    @task(3)
-    def p3_07_descuentos_estres_idempotencia(self):
-        """P3-07: POST /api/inventario/descuentos — Estrés (30 usuarios, evitar descuentos duplicados con operacion_id)"""
-        # 50% de probabilidad de reusar una operacion_id para forzar validación de idempotencia
-        if random.random() < 0.5:
-            op_id = random.choice(POOL_OPERACIONES_DESCUENTO)
-        else:
-            op_id = f"p3-07-{uuid.uuid4()}"
+    @tag("P3-05")
+    @task
+    def p3_05(self):
+        producto = random.choice(AMPLIOS + [ESCASO])
+        self._llamar("GET", f"/api/inventario/disponibilidad?producto_id={producto}"
+                            f"&bodega_id={random.choice(BODEGAS)}&cantidad={random.randint(5, 20)}",
+                     "[P3-05] GET /api/inventario/disponibilidad", (200,))
 
-        payload = {
-            "operacion_id": op_id,
-            "venta_id": random.randint(1, 50),
-            "producto_id": 1,
-            "bodega_id": 1,
-            "cantidad": 1,
-        }
-        with self.client.post(
-            "/api/inventario/descuentos",
-            json=payload,
-            name="[P3-07] POST /api/inventario/descuentos (Estrés Idempotencia)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (200, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-06")
+    @task
+    def p3_06(self):
+        # Compite por 150 unidades del producto escaso: al agotarse, 409 es lo correcto (nunca negativo)
+        self._llamar("POST", "/api/inventario/descuentos", "[P3-06] POST /api/inventario/descuentos", (200, 409), {
+            "operacion_id": op("p3-06"), "venta_id": random.randint(1, 10_000),
+            "producto_id": ESCASO, "bodega_id": BA, "cantidad": random.randint(1, 3)})
 
-    @tag("P3-08", "inventario", "traslados", "pico")
-    @task(3)
-    def p3_08_traslados_carga_pico(self):
-        """P3-08: POST /api/inventario/traslados — Carga pico (20 usuarios, actualizar bodegas sin duplicar unidades)"""
-        payload = {
-            "producto_id": random.choice(PRODUCTO_IDS),
-            "bodega_origen_id": 1,
-            "bodega_destino_id": 2,
-            "cantidad": 1,
-            "usuario_id": 1,
-            "operacion_id": f"p3-08-{uuid.uuid4()}",
-        }
-        with self.client.post(
-            "/api/inventario/traslados",
-            json=payload,
-            name="[P3-08] POST /api/inventario/traslados (Pico)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (201, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-07")
+    @task
+    def p3_07(self):
+        # La mitad reutiliza 14 operacion_id: cada uno debe descontar una sola vez
+        operacion = random.choice(POOL_DESCUENTOS) if random.random() < 0.5 else op("p3-07")
+        self._llamar("POST", "/api/inventario/descuentos", "[P3-07] POST /api/inventario/descuentos", (200,), {
+            "operacion_id": operacion, "venta_id": 7, "producto_id": AMPLIOS[1], "bodega_id": BA, "cantidad": 1})
 
-    # =========================================================================
-    # ESCENARIOS DE VENTAS Y PEDIDOS (P3-09 a P3-15)
-    # =========================================================================
+    @tag("P3-08")
+    @task
+    def p3_08(self):
+        # Traslados en los dos sentidos a la vez: prueba la prevención de interbloqueos
+        origen, destino = random.sample(BODEGAS, 2)
+        self._llamar("POST", "/api/inventario/traslados", "[P3-08] POST /api/inventario/traslados", (201,), {
+            "producto_id": random.choice(AMPLIOS[2:6]), "bodega_origen_id": origen,
+            "bodega_destino_id": destino, "cantidad": 1, "operacion_id": op("p3-08")})
 
-    @tag("P3-09", "ventas", "pedidos", "normal")
-    @task(4)
-    def p3_09_crear_venta_normal(self):
-        """P3-09: POST /api/ventas — Carga normal (10 usuarios, sin pedidos duplicados)"""
-        payload = {
-            "usuario_id": random.randint(1, 10),
-            "bodega_id": random.choice(BODEGA_IDS),
-            "detalles": [
-                {"producto_id": random.choice(PRODUCTO_IDS), "cantidad": random.randint(1, 4)}
-            ],
-        }
-        with self.client.post(
-            "/api/ventas",
-            json=payload,
-            name="[P3-09] POST /api/ventas (Normal)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 201:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    # ---------------------------------------------------------------- Ventas
+    @tag("P3-09")
+    @task
+    def p3_09(self):
+        detalles = [{"producto_id": p, "cantidad": random.randint(1, 4)}
+                    for p in random.sample(AMPLIOS, random.randint(1, 3))]
+        self._llamar("POST", "/api/ventas", "[P3-09] POST /api/ventas", (201,),
+                     {"bodega_id": random.choice(BODEGAS), "detalles": detalles})
 
-    @tag("P3-10", "ventas", "lectura", "pico")
-    @task(4)
-    def p3_10_consultar_ventas_pico(self):
-        """P3-10: GET /api/ventas — Carga pico (40 usuarios, consultas simultáneas consistentes)"""
+    @tag("P3-10")
+    @task
+    def p3_10(self):
         estado = random.choice(["pendiente", "confirmada", "cancelada"])
-        with self.client.get(
-            f"/api/ventas?estado={estado}",
-            name="[P3-10] GET /api/ventas (Pico)",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
-
-    @tag("P3-11", "ventas", "confirmacion", "normal")
-    @task(3)
-    def p3_11_confirmar_venta_normal(self):
-        """P3-11: POST /api/ventas/{id}/confirmacion — Carga normal (5 usuarios, confirmar solo con stock suficiente)"""
-        # 1. Crear venta previa
-        create_payload = {
-            "usuario_id": 1,
-            "bodega_id": 1,
-            "detalles": [{"producto_id": 1, "cantidad": 1}],
-        }
-        res_create = self.client.post("/api/ventas", json=create_payload)
-        if res_create.status_code != 201:
-            return
-
-        venta_id = res_create.json().get("id")
-        conf_payload = {"operacion_id": f"p3-11-{uuid.uuid4()}"}
-
-        with self.client.post(
-            f"/api/ventas/{venta_id}/confirmacion",
-            json=conf_payload,
-            name="[P3-11] POST /api/ventas/{id}/confirmacion (Normal)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (200, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
-
-    @tag("P3-12", "ventas", "confirmacion", "estres")
-    @task(3)
-    def p3_12_confirmar_venta_estres(self):
-        """P3-12: POST /api/ventas/{id}/confirmacion — Estrés (30 usuarios, consistencia entre ventas y stock descontado)"""
-        create_payload = {
-            "usuario_id": random.randint(1, 20),
-            "bodega_id": 1,
-            "detalles": [{"producto_id": 1, "cantidad": 1}],
-        }
-        res_create = self.client.post("/api/ventas", json=create_payload)
-        if res_create.status_code != 201:
-            return
-
-        venta_id = res_create.json().get("id")
-        conf_payload = {"operacion_id": f"p3-12-{uuid.uuid4()}"}
-
-        with self.client.post(
-            f"/api/ventas/{venta_id}/confirmacion",
-            json=conf_payload,
-            name="[P3-12] POST /api/ventas/{id}/confirmacion (Estrés)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (200, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
-
-    @tag("P3-13", "ventas", "devoluciones", "normal")
-    @task(2)
-    def p3_13_devolucion_normal(self):
-        """P3-13: POST /api/ventas/{id}/devoluciones — Carga normal (5 usuarios, no superar cantidad vendida)"""
-        # Crear y confirmar venta
-        res_create = self.client.post(
-            "/api/ventas",
-            json={"usuario_id": 1, "bodega_id": 1, "detalles": [{"producto_id": 1, "cantidad": 2}]},
-        )
-        if res_create.status_code != 201:
-            return
-
-        venta = res_create.json()
-        venta_id = venta.get("id")
-        detalles = venta.get("detalles", [])
-        if not detalles:
-            return
-        det_id = detalles[0]["id"]
-
-        # Confirmar venta
-        self.client.post(
-            f"/api/ventas/{venta_id}/confirmacion",
-            json={"operacion_id": f"p3-13-conf-{uuid.uuid4()}"},
-        )
-
-        dev_payload = {
-            "operacion_id": f"p3-13-dev-{uuid.uuid4()}",
-            "motivo": "Devolución prueba normal",
-            "detalles": [{"detalle_venta_id": det_id, "cantidad": 1}],
-        }
-        with self.client.post(
-            f"/api/ventas/{venta_id}/devoluciones",
-            json=dev_payload,
-            name="[P3-13] POST /api/ventas/{id}/devoluciones (Normal)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (201, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
-
-    @tag("P3-14", "ventas", "devoluciones", "estres", "idempotencia")
-    @task(2)
-    def p3_14_devolucion_estres_idempotencia(self):
-        """P3-14: POST /api/ventas/{id}/devoluciones — Estrés (20 usuarios, evitar devoluciones duplicadas)"""
-        # 50% de probabilidad de reusar operacion_id del pool
-        if random.random() < 0.5:
-            op_id = random.choice(POOL_OPERACIONES_DEVOLUCION)
+        if P3_10_LIMITE:
+            offset = random.randrange(10) * P3_10_LIMITE
+            self._llamar("GET", f"/api/ventas?estado={estado}&limit={P3_10_LIMITE}&offset={offset}",
+                         "[P3-10] GET /api/ventas?estado", (200,))
         else:
-            op_id = f"p3-14-dev-{uuid.uuid4()}"
+            self._llamar("GET", f"/api/ventas?estado={estado}", "[P3-10] GET /api/ventas?estado", (200,))
 
-        dev_payload = {
-            "operacion_id": op_id,
-            "motivo": "Devolución bajo estrés con idempotencia",
-            "detalles": [{"detalle_venta_id": 1, "cantidad": 1}],
-        }
-        # Se envía a venta ID 1 (o cualquiera existente en seed data)
-        with self.client.post(
-            "/api/ventas/1/devoluciones",
-            json=dev_payload,
-            name="[P3-14] POST /api/ventas/{id}/devoluciones (Estrés Idempotencia)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (200, 201, 400, 404, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-11")
+    @task
+    def p3_11(self):
+        v = self._crear_venta(BA, [{"producto_id": random.choice(AMPLIOS[6:12]), "cantidad": 1}])
+        if v:
+            self._llamar("POST", f"/api/ventas/{v['id']}/confirmacion", "[P3-11] POST /api/ventas/{id}/confirmacion",
+                         (200,), {"operacion_id": op("p3-11")})
 
-    @tag("P3-15", "ventas", "confirmacion", "integracion", "pico")
-    @task(3)
-    def p3_15_confirmacion_pico_integracion(self):
-        """P3-15: POST /api/ventas/{id}/confirmacion — Carga pico integración (40 usuarios, validar comunicación Ventas -> Inventario)"""
-        create_payload = {
-            "usuario_id": random.randint(1, 50),
-            "bodega_id": random.choice(BODEGA_IDS),
-            "detalles": [
-                {"producto_id": random.choice(PRODUCTO_IDS), "cantidad": 1},
-                {"producto_id": random.choice(PRODUCTO_IDS), "cantidad": 2},
-            ],
-        }
-        res_create = self.client.post("/api/ventas", json=create_payload)
-        if res_create.status_code != 201:
+    @tag("P3-12")
+    @task
+    def p3_12(self):
+        # Mitad sobre el producto escaso (se agota: 409 correcto), mitad sobre stock amplio (200)
+        producto = ESCASO if random.random() < 0.5 else random.choice(AMPLIOS[6:12])
+        bodega = BB if producto == ESCASO else BA
+        v = self._crear_venta(bodega, [{"producto_id": producto, "cantidad": 1}])
+        if v:
+            self._llamar("POST", f"/api/ventas/{v['id']}/confirmacion", "[P3-12] POST /api/ventas/{id}/confirmacion",
+                         (200, 409), {"operacion_id": op("p3-12")})
+
+    @tag("P3-13")
+    @task
+    def p3_13(self):
+        v = self._crear_venta(BA, [{"producto_id": random.choice(AMPLIOS[12:16]), "cantidad": 2}])
+        if not v:
             return
+        conf = self._llamar("POST", f"/api/ventas/{v['id']}/confirmacion", "[aux] POST /api/ventas/{id}/confirmacion (preparación)",
+                            (200,), {"operacion_id": op("p3-13-conf")})
+        if conf.status_code != 200:
+            return
+        det = v["detalles"][0]["id"]
+        self._llamar("POST", f"/api/ventas/{v['id']}/devoluciones", "[P3-13] POST /api/ventas/{id}/devoluciones",
+                     (201,), {"operacion_id": op("p3-13-dev"), "detalles": [{"detalle_venta_id": det, "cantidad": 1}]})
+        # Devolver 2 más supera lo vendido (1 + 2 > 2): debe rechazarse
+        self._llamar("POST", f"/api/ventas/{v['id']}/devoluciones", "[P3-13] POST devoluciones excedente (409 esperado)",
+                     (409,), {"operacion_id": op("p3-13-exc"), "detalles": [{"detalle_venta_id": det, "cantidad": 2}]})
 
-        venta_id = res_create.json().get("id")
-        conf_payload = {"operacion_id": f"p3-15-{uuid.uuid4()}"}
+    @tag("P3-14")
+    @task
+    def p3_14(self):
+        # 20 usuarios devuelven sobre la misma venta (40 vendidas); la mitad repite operacion_id
+        operacion = random.choice(POOL_DEVOLUCIONES) if random.random() < 0.5 else op("p3-14-dev")
+        self._llamar("POST", f"/api/ventas/{V14['id']}/devoluciones", "[P3-14] POST /api/ventas/{id}/devoluciones",
+                     (201, 409), {"operacion_id": operacion,
+                                  "detalles": [{"detalle_venta_id": V14["detalle_venta_id"], "cantidad": 1}]})
 
-        with self.client.post(
-            f"/api/ventas/{venta_id}/confirmacion",
-            json=conf_payload,
-            name="[P3-15] POST /api/ventas/{id}/confirmacion (Pico Integración)",
-            catch_response=True,
-        ) as response:
-            if response.status_code in (200, 409):
-                response.success()
-            else:
-                response.failure(f"Error {response.status_code}: {response.text}")
+    @tag("P3-15")
+    @task
+    def p3_15(self):
+        bodega = random.choice(BODEGAS)
+        p1, p2 = random.sample(AMPLIOS[16:19], 2)
+        v = self._crear_venta(bodega, [{"producto_id": p1, "cantidad": 1}, {"producto_id": p2, "cantidad": 2}])
+        if v:
+            self._llamar("POST", f"/api/ventas/{v['id']}/confirmacion", "[P3-15] POST /api/ventas/{id}/confirmacion",
+                         (200,), {"operacion_id": op("p3-15")})

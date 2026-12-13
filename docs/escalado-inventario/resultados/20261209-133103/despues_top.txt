@@ -1,0 +1,7 @@
+NAME                                 CPU(cores)   MEMORY(bytes)   
+inventario-service-67f75fc79-7hzrq   434m         133Mi           
+inventario-service-67f75fc79-95tv8   18m          158Mi           
+inventario-service-67f75fc79-l6lpk   73m          69Mi            
+inventario-service-67f75fc79-rq22f   263m         111Mi           
+inventario-service-67f75fc79-vw4qj   421m         121Mi           
+inventario-service-67f75fc79-z2q2l   41m          65Mi            

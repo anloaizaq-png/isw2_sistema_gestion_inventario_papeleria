@@ -1,0 +1,37 @@
+Name:                                                  inventario-service
+Namespace:                                             cotton-cloud-paper
+Labels:                                                app=inventario-service
+                                                       componente=inventario
+                                                       sistema=cotton-cloud-paper
+Annotations:                                           <none>
+CreationTimestamp:                                     Wed, 09 Dec 2026 13:34:29 -0500
+Reference:                                             Deployment/inventario-service
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  284% (284m) / 60%
+Min replicas:                                          2
+Max replicas:                                          6
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 30 seconds
+  Scale Down:
+    Stabilization Window: 120 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Pods  Value: 1  Period: 60 seconds
+Deployment pods:    6 current / 6 desired
+Conditions:
+  Type            Status  Reason            Message
+  ----            ------  ------            -------
+  AbleToScale     True    ReadyForNewScale  recommended size matches current size
+  ScaledToZero    False   NotScaledToZero   the HPA controller did not scale the workload to zero
+  ScalingActive   True    ValidMetricFound  the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  True    TooManyReplicas   the desired replica count is more than the maximum replica count
+Events:
+  Type    Reason             Age    From                       Message
+  ----    ------             ----   ----                       -------
+  Normal  SuccessfulRescale  3m37s  horizontal-pod-autoscaler  New size: 2; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  3m7s   horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  97s    horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target

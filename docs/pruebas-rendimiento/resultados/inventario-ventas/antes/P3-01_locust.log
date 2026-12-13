@@ -1,0 +1,21 @@
+[2026-12-09 14:04:27,177] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:04:27,179] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-09 14:04:27,180] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 10 users at a rate of 2.00 per second
+[2026-12-09 14:04:31,190] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 10} (10 total users)
+[2026-12-09 14:05:26,802] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:05:26,907] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [P3-01] GET /api/inventario/stock?producto_id&bodega_id                         1754     0(0.00%) |     19       4     352     10 |   29.39        0.00
+POST     [aux] POST /api/auth/login                                                        10     0(0.00%) |    368     311     406    380 |    0.17        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1764     0(0.00%) |     21       4     406     10 |   29.56        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [P3-01] GET /api/inventario/stock?producto_id&bodega_id                                10     13     17     21     45     51     75    190    350    350    350   1754
+POST     [aux] POST /api/auth/login                                                            380    380    380    400    410    410    410    410    410    410    410     10
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             10     13     17     23     46     52    120    300    400    410    410   1764
+

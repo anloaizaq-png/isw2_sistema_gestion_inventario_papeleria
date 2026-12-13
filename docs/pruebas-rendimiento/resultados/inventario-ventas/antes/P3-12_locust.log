@@ -1,0 +1,23 @@
+[2026-12-09 14:34:13,343] MacBook-Air-de-Ana/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-09 14:34:13,346] MacBook-Air-de-Ana/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-09 14:34:13,347] MacBook-Air-de-Ana/INFO/locust.runners: Ramping to 30 users at a rate of 5.00 per second
+[2026-12-09 14:34:18,378] MacBook-Air-de-Ana/INFO/locust.runners: All users spawned: {"InventarioVentasUser": 30} (30 total users)
+[2026-12-09 14:36:12,878] MacBook-Air-de-Ana/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-09 14:36:12,968] MacBook-Air-de-Ana/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [P3-12] POST /api/ventas/{id}/confirmacion                                      1883     0(0.00%) |    921     171    2988    850 |   15.75        0.00
+POST     [aux] POST /api/auth/login                                                        30     0(0.00%) |   1200     893    1897   1100 |    0.25        0.00
+POST     [aux] POST /api/ventas (preparación)                                            1889     0(0.00%) |    620      32    2410    550 |   15.80        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3802     0(0.00%) |    773      32    2988    690 |   31.81        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [P3-12] POST /api/ventas/{id}/confirmacion                                            850    990   1100   1200   1400   1700   1900   2100   2600   3000   3000   1883
+POST     [aux] POST /api/auth/login                                                           1100   1100   1400   1600   1900   1900   1900   1900   1900   1900   1900     30
+POST     [aux] POST /api/ventas (preparación)                                                  550    640    710    770    920   1100   1500   1700   2400   2400   2400   1889
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            690    830    940   1000   1200   1400   1800   2000   2500   3000   3000   3802
+
