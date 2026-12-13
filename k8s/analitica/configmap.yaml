@@ -1,0 +1,21 @@
+# Componente: analitica | Responsable: Salomé | Plantilla común: k8s/README.md
+# Variables NO sensibles del servicio (RNF14: configuración externa, sin cambiar el código)
+# Mismos nombres y valores que analitica-service en docker-compose.yml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analitica-config
+  namespace: cotton-cloud-paper
+  labels:
+    app: analitica-service
+    componente: analitica
+    sistema: cotton-cloud-paper
+data:
+  PORT: "8080"
+  APP_PORT: "8080"
+  DB_HOST: "db-analitica"
+  DB_PORT: "3306"
+  DB_NAME: "analitica"
+  DB_USER: "analitica_user"
+  INVENTARIO_URL: "http://inventario-service:8080"
+  VENTAS_URL: "http://ventas-service:8080"

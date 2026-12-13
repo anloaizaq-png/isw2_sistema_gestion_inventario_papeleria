@@ -1,0 +1,21 @@
+[2026-12-10 23:59:26,552] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:59:26,552] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-10 23:59:26,671] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 150 users at a rate of 10.00 per second
+[2026-12-10 23:59:40,681] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 150} (150 total users)
+[2026-12-11 00:00:26,436] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-11 00:00:26,513] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A09/10/15] GET /analitica/rotacion                                            12239     0(0.00%) |    348       8     498    390 |  204.29        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     12239     0(0.00%) |    348       8     498    390 |  204.29        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A09/10/15] GET /analitica/rotacion                                                   390    400    410    410    430    440    460    470    490    500    500  12239
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            390    400    410    410    430    440    460    470    490    500    500  12239
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

@@ -1,0 +1,21 @@
+[2026-12-11 00:07:38,003] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-11 00:07:38,004] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-11 00:07:38,330] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 50 users at a rate of 10.00 per second
+[2026-12-11 00:07:42,334] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 50} (50 total users)
+[2026-12-11 00:08:37,895] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-11 00:08:37,952] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     [A06] POST /api/alertas/evaluar (sin Inventario)                                9381     0(0.00%) |      6       2     212      6 |  156.65        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      9381     0(0.00%) |      6       2     212      6 |  156.65        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     [A06] POST /api/alertas/evaluar (sin Inventario)                                        6      6      6      7      8      8     10     13    140    210    210   9381
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                              6      6      6      7      8      8     10     13    140    210    210   9381
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

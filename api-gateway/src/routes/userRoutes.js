@@ -3,84 +3,75 @@
 const userService = require('../services/userService');
 const { authenticate } = require('../middlewares/auth');
 const { requirePermission } = require('../middlewares/rbac');
-const { parseJsonBody, sendJson, sendError } = require('../utils/http');
+const { parseJsonBody, sendJson, sendError, sendServiceError } = require('../utils/http');
 
 /**
  * Rutas de Administración de Usuarios (/api/usuarios/*)
- * Todas requieren permiso `usuarios:administrar`
+ * Todas requieren sesión y el permiso `usuarios:administrar`.
+ *
+ *   GET   /api/usuarios          listado paginado (?page, ?limit, ?search, ?activo)
+ *   POST  /api/usuarios          creación (nombre, correo, password, activo?, roles?)
+ *   GET   /api/usuarios/{id}     detalle con roles y permisos
+ *   PATCH /api/usuarios/{id}     actualización parcial, activación/desactivación y roles
  */
 async function handleUserRoutes(req, res, pathname, query) {
   const method = req.method;
 
-  // Validación de autenticación y permiso usuarios:administrar
-  const isAuthed = await authenticate(req, res);
-  if (!isAuthed) return;
+  if (!(await authenticate(req, res))) return;
+  if (!requirePermission(req, res, 'usuarios:administrar')) return;
 
-  const hasPerm = requirePermission(req, res, 'usuarios:administrar');
-  if (!hasPerm) return;
+  try {
+    if (pathname === '/api/usuarios') {
+      if (method === 'GET') {
+        const result = await userService.listUsers({
+          page: query.get('page') || 1,
+          limit: query.get('limit') || 10,
+          search: query.get('search') || '',
+          activo: query.get('activo')
+        });
+        return sendJson(res, 200, { status: 'success', ...result });
+      }
 
-  // GET /api/usuarios (paginado)
-  if (method === 'GET' && pathname === '/api/usuarios') {
-    try {
-      const page = query.get('page') || 1;
-      const limit = query.get('limit') || 10;
-      const search = query.get('search') || '';
+      if (method === 'POST') {
+        const body = await parseJsonBody(req);
+        const newUser = await userService.createUser({
+          nombre: body.nombre,
+          correo: body.correo ?? body.email,
+          password: body.password,
+          activo: body.activo ?? true,
+          roles: body.roles ?? []
+        });
+        return sendJson(res, 201, { status: 'success', data: newUser });
+      }
 
-      const result = await userService.listUsers({ page, limit, search });
-      return sendJson(res, 200, { status: 'success', ...result });
-    } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'UserListError', err.message);
+      return sendError(res, 405, 'MethodNotAllowed', `Método ${method} no permitido en ${pathname}`);
     }
-  }
 
-  // POST /api/usuarios (creación)
-  if (method === 'POST' && pathname === '/api/usuarios') {
-    try {
-      const body = await parseJsonBody(req);
-      const newUser = await userService.createUser({
-        nombre: body.nombre,
-        correo: body.correo || body.email,
-        password: body.password,
-        activo: body.activo !== undefined ? body.activo : true,
-        roles: body.roles || []
-      });
-      return sendJson(res, 201, { status: 'success', data: newUser });
-    } catch (err) {
-      return sendError(res, err.statusCode || 500, err.code || 'CreateUserError', err.message);
-    }
-  }
+    const match = pathname.match(/^\/api\/usuarios\/(\d+)$/);
+    if (match) {
+      const userId = parseInt(match[1], 10);
 
-  // Rutas con ID: /api/usuarios/{id}
-  const match = pathname.match(/^\/api\/usuarios\/(\d+)$/);
-  if (match) {
-    const userId = parseInt(match[1], 10);
-
-    // GET /api/usuarios/{id}
-    if (method === 'GET') {
-      try {
+      if (method === 'GET') {
         const user = await userService.getUserById(userId);
         return sendJson(res, 200, { status: 'success', data: user });
-      } catch (err) {
-        return sendError(res, err.statusCode || 500, err.code || 'GetUserError', err.message);
       }
-    }
 
-    // PATCH /api/usuarios/{id}
-    if (method === 'PATCH' || method === 'PUT') {
-      try {
+      if (method === 'PATCH') {
         const body = await parseJsonBody(req);
         const updatedUser = await userService.updateUser(userId, {
           nombre: body.nombre,
-          correo: body.correo || body.email,
+          correo: body.correo ?? body.email,
           password: body.password,
           activo: body.activo,
           roles: body.roles
-        });
+        }, req.user.id);
         return sendJson(res, 200, { status: 'success', data: updatedUser });
-      } catch (err) {
-        return sendError(res, err.statusCode || 500, err.code || 'UpdateUserError', err.message);
       }
+
+      return sendError(res, 405, 'MethodNotAllowed', `Método ${method} no permitido en ${pathname}`);
     }
+  } catch (err) {
+    return sendServiceError(res, err);
   }
 
   sendError(res, 404, 'NotFound', `Ruta ${method} ${pathname} no encontrada en usuarios`);

@@ -7,44 +7,39 @@ const { requirePermission } = require('../middlewares/rbac');
 
 /**
  * Tabla de enrutamiento hacia los 5 microservicios destino
- * Define prefijo de ruta, URL destino, módulo de permisos RBAC y métodos públicos permitidos.
+ * Define prefijo de ruta, URL destino y módulo de permisos RBAC.
+ * Todas las rutas exigen sesión (JWT) y el permiso del módulo según la operación.
  */
 const PROXY_ROUTES = [
   {
     prefix: '/api/productos',
     serviceKey: 'productos',
     serviceName: 'productos-service',
-    permissionModule: 'productos',
-    // Permite consulta pública de catálogo (GET) si no se provee token
-    publicMethods: ['GET']
+    permissionModule: 'productos'
   },
   {
     prefix: '/api/inventario',
     serviceKey: 'inventario',
     serviceName: 'inventario-service',
-    permissionModule: 'inventario',
-    publicMethods: []
+    permissionModule: 'inventario'
   },
   {
     prefix: '/api/ventas',
     serviceKey: 'ventas',
     serviceName: 'ventas-service',
-    permissionModule: 'ventas',
-    publicMethods: []
+    permissionModule: 'ventas'
   },
   {
     prefix: '/api/compras',
     serviceKey: 'compras',
     serviceName: 'compras-service',
-    permissionModule: 'compras',
-    publicMethods: []
+    permissionModule: 'compras'
   },
   {
     prefix: '/api/alertas',
     serviceKey: 'analitica',
     serviceName: 'analitica-service',
-    permissionModule: 'alertas',
-    publicMethods: []
+    permissionModule: 'alertas'
   }
 ];
 
@@ -91,28 +86,17 @@ async function handleProxyRoutes(req, res, pathname) {
     return false;
   }
 
-  const authHeader = req.headers['authorization'];
-  const isPublicMethod = route.publicMethods.includes(req.method);
-
-  // Si la ruta requiere autenticación obligatoria o si el cliente envió cabecera Authorization
-  if (!isPublicMethod || Boolean(authHeader)) {
-    const isAuthed = await authenticate(req, res);
-    if (!isAuthed) {
-      return true; // Error 401 ya fue enviado por authenticate
-    }
-
-    // Validar permiso RBAC correspondiente al módulo
-    if (route.permissionModule) {
-      const hasPerm = requirePermission(req, res, requiredPermissionFor(route, req.method));
-      if (!hasPerm) {
-        return true; // Error 403 ya fue enviado por requirePermission
-      }
-    }
+  // 401 si no hay JWT válido o la sesión no está vigente
+  if (!(await authenticate(req, res))) {
+    return true;
   }
 
-  // Obtener URL de destino desde configuración
-  const targetBaseUrl = config.services[route.serviceKey];
-  forwardRequest(req, res, targetBaseUrl, route.serviceName);
+  // 403 si el rol no concede `<modulo>:leer` (lecturas) o `<modulo>:escribir` (cambios)
+  if (!requirePermission(req, res, requiredPermissionFor(route, req.method))) {
+    return true;
+  }
+
+  forwardRequest(req, res, config.services[route.serviceKey], route.serviceName);
   return true;
 }
 

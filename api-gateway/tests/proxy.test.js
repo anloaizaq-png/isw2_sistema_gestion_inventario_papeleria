@@ -3,6 +3,7 @@
 const assert = require('assert');
 const { matchProxyRoute, requiredPermissionFor, PROXY_ROUTES } = require('../src/routes/proxyRoutes');
 const { hasPermission } = require('../src/middlewares/rbac');
+const { buildUpstreamHeaders } = require('../src/proxy/reverseProxy');
 
 function runProxyTests() {
   console.log('--- [TEST] Pruebas Unitarias de Reverse Proxy y Propagación de Identidad ---');
@@ -37,66 +38,77 @@ function runProxyTests() {
   assert.strictEqual(matchProxyRoute('/otra-ruta'), null);
   console.log('✔ Descarte de rutas no pertenecientes a microservicios aprobado.');
 
-  // 3. Reglas de acceso público vs protegido
-  const productosRoute = matchProxyRoute('/api/productos');
-  assert.ok(productosRoute.publicMethods.includes('GET'), 'GET en /api/productos debe ser público para catálogo');
-  assert.ok(!productosRoute.publicMethods.includes('POST'), 'POST en /api/productos no debe ser público');
-  assert.ok(!productosRoute.publicMethods.includes('PUT'), 'PUT en /api/productos no debe ser público');
+  // 3. Ninguna ruta de módulo es pública: todas exigen sesión y permiso
+  for (const route of PROXY_ROUTES) {
+    assert.ok(!('publicMethods' in route), `${route.prefix} no debe declarar métodos públicos`);
+    assert.ok(route.permissionModule, `${route.prefix} debe declarar su módulo de permisos`);
+  }
+  console.log('✔ Todas las rutas de módulos protegidas con JWT y permiso aprobadas.');
 
-  const comprasRoute = matchProxyRoute('/api/compras');
-  assert.strictEqual(comprasRoute.publicMethods.length, 0, 'Compras debe ser estrictamente protegido para todos los métodos');
+  // 4. RBAC por operación con la matriz real del seed
+  const { ROLE_PERMISOS } = require('../src/db/seed');
+  const as = rol => ({ roles: [rol], permissions: ROLE_PERMISOS[rol] });
+  const can = (rol, path, method) => hasPermission(as(rol), requiredPermissionFor(matchProxyRoute(path), method));
 
-  const inventarioRoute = matchProxyRoute('/api/inventario');
-  assert.strictEqual(inventarioRoute.publicMethods.length, 0, 'Inventario debe ser estrictamente protegido');
-  console.log('✔ Políticas de métodos públicos y protegidos aprobadas.');
+  assert.strictEqual(can('ADMIN', '/api/compras/ordenes-compra', 'DELETE'), true);
+  assert.strictEqual(can('VENDEDOR', '/api/ventas', 'POST'), true);
+  assert.strictEqual(can('VENDEDOR', '/api/productos/25', 'GET'), true);
+  assert.strictEqual(can('VENDEDOR', '/api/productos/25', 'PUT'), false, 'VENDEDOR no modifica productos');
+  assert.strictEqual(can('VENDEDOR', '/api/compras/proveedores', 'GET'), false, 'VENDEDOR no consulta compras');
+  assert.strictEqual(can('COMPRADOR', '/api/compras/ordenes-compra', 'POST'), true);
+  assert.strictEqual(can('COMPRADOR', '/api/ventas', 'GET'), false);
+  assert.strictEqual(can('OPERADOR_INVENTARIO', '/api/inventario/movimientos', 'POST'), true);
+  assert.strictEqual(can('OPERADOR_INVENTARIO', '/api/alertas', 'GET'), true);
+  assert.strictEqual(can('OPERADOR_INVENTARIO', '/api/alertas/umbrales', 'PUT'), false);
+  assert.strictEqual(can('ANALISTA', '/api/ventas', 'GET'), true);
+  assert.strictEqual(can('ANALISTA', '/api/ventas', 'POST'), false, 'ANALISTA solo consulta ventas');
+  assert.strictEqual(can('ANALISTA', '/api/alertas/umbrales', 'PATCH'), true);
+  console.log('✔ Validación de permisos RBAC por microservicio y operación aprobada.');
 
-  // 4. Validación de permisos RBAC para cada microservicio
-  const adminUser = { id: 1, roles: ['ADMIN'], permissions: [] };
-  const vendedorUser = { id: 2, roles: ['VENDEDOR'], permissions: ['ventas:*', 'productos:*'] };
-  const operadorUser = { id: 3, roles: ['OPERADOR_INVENTARIO'], permissions: ['inventario:*', 'productos:*'] };
-  const analistaUser = { id: 4, roles: ['ANALISTA'], permissions: ['alertas:*', 'productos:*'] };
-
-  // Admin tiene acceso a todos los módulos
-  assert.strictEqual(hasPermission(adminUser, 'productos:*'), true);
-  assert.strictEqual(hasPermission(adminUser, 'inventario:*'), true);
-  assert.strictEqual(hasPermission(adminUser, 'ventas:*'), true);
-  assert.strictEqual(hasPermission(adminUser, 'compras:*'), true);
-  assert.strictEqual(hasPermission(adminUser, 'alertas:*'), true);
-
-  // Vendedor sólo a ventas y productos
-  assert.strictEqual(hasPermission(vendedorUser, 'ventas:*'), true);
-  assert.strictEqual(hasPermission(vendedorUser, 'productos:*'), true);
-  assert.strictEqual(hasPermission(vendedorUser, 'inventario:*'), false);
-  assert.strictEqual(hasPermission(vendedorUser, 'compras:*'), false);
-
-  // Operador a inventario y productos
-  assert.strictEqual(hasPermission(operadorUser, 'inventario:*'), true);
-  assert.strictEqual(hasPermission(operadorUser, 'ventas:*'), false);
-
-  // Analista a alertas y productos
-  assert.strictEqual(hasPermission(analistaUser, 'alertas:*'), true);
-  assert.strictEqual(hasPermission(analistaUser, 'inventario:*'), false);
-  console.log('✔ Validación de permisos RBAC por microservicio destino aprobada.');
-
-  // 5. Simulación de construcción de cabeceras de propagación de identidad
-  const reqUser = {
-    id: 99,
-    roles: ['OPERADOR_INVENTARIO'],
-    permissions: ['inventario:*', 'productos:*']
+  // 5. Cabeceras hacia el destino: identidad confiable y limpieza de cabeceras falsificadas
+  const fakeReq = {
+    headers: {
+      host: 'localhost:30080',
+      authorization: 'Bearer eyJ.token.cliente',
+      cookie: 'sesion=1',
+      connection: 'keep-alive, x-secreto',
+      'keep-alive': 'timeout=5',
+      'x-secreto': 'hop',
+      'content-type': 'application/json',
+      'x-user-id': '1',
+      'x-user-roles': 'ADMIN',
+      'x-user-permissions': '*',
+      'x-user-email': 'falso@evil.com',
+      'x-user-cualquiera': 'inyectado',
+      'x-request-id': 'id-del-cliente',
+      'x-forwarded-for': '6.6.6.6'
+    },
+    socket: { remoteAddress: '10.0.0.7', encrypted: false },
+    requestId: 'req-gateway-uuid',
+    user: {
+      id: 99,
+      email: 'operador@cottoncloud.com',
+      roles: ['OPERADOR_INVENTARIO'],
+      permissions: ['inventario:escribir', 'inventario:leer']
+    }
   };
+  const upstream = buildUpstreamHeaders(fakeReq, new URL('http://inventario-service:8080/api/inventario'));
 
-  const simulatedHeaders = {
-    'x-user-id': String(reqUser.id),
-    'x-user-roles': reqUser.roles.join(','),
-    'x-user-permissions': reqUser.permissions.join(','),
-    'x-request-id': 'req-test-uuid-1234'
-  };
-
-  assert.strictEqual(simulatedHeaders['x-user-id'], '99');
-  assert.strictEqual(simulatedHeaders['x-user-roles'], 'OPERADOR_INVENTARIO');
-  assert.strictEqual(simulatedHeaders['x-user-permissions'], 'inventario:*,productos:*');
-  assert.strictEqual(simulatedHeaders['x-request-id'], 'req-test-uuid-1234');
-  console.log('✔ Construcción y propagación de cabeceras X-User-* y X-Request-Id aprobada.');
+  assert.strictEqual(upstream['x-user-id'], '99', 'X-User-Id debe venir de la sesión, no del cliente');
+  assert.strictEqual(upstream['x-user-email'], 'operador@cottoncloud.com');
+  assert.strictEqual(upstream['x-user-roles'], 'OPERADOR_INVENTARIO');
+  assert.strictEqual(upstream['x-user-permissions'], 'inventario:escribir,inventario:leer');
+  assert.strictEqual(upstream['x-request-id'], 'req-gateway-uuid', 'X-Request-Id lo genera el Gateway');
+  assert.strictEqual(upstream['x-user-cualquiera'], undefined, 'Se descartan cabeceras X-User-* desconocidas');
+  assert.strictEqual(upstream['authorization'], undefined, 'El JWT no se reenvía al servicio');
+  assert.strictEqual(upstream['cookie'], undefined);
+  assert.strictEqual(upstream['x-forwarded-for'], '10.0.0.7', 'X-Forwarded-For del cliente no se confía');
+  assert.strictEqual(upstream['connection'], undefined, 'Cabeceras hop-by-hop eliminadas');
+  assert.strictEqual(upstream['keep-alive'], undefined);
+  assert.strictEqual(upstream['x-secreto'], undefined, 'Cabeceras listadas en Connection eliminadas');
+  assert.strictEqual(upstream['host'], 'inventario-service:8080');
+  assert.strictEqual(upstream['content-type'], 'application/json', 'Cabeceras de contenido se conservan');
+  console.log('✔ Inyección de cabeceras X-User-* / X-Request-Id y limpieza de falsificadas aprobada.');
 }
 
 module.exports = {

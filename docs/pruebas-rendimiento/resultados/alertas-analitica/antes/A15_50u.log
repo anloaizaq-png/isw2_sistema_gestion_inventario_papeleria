@@ -1,0 +1,33 @@
+[2026-12-10 23:29:54,840] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:29:54,840] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 180 seconds
+[2026-12-10 23:29:54,951] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 50 users at a rate of 5.00 per second
+[2026-12-10 23:30:03,957] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 50} (50 total users)
+[2026-12-10 23:32:54,717] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 23:32:54,786] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A01/02/15] GET /api/alertas/                                                   7531     0(0.00%) |     13       2     199      7 |   41.86        0.00
+GET      [A04/15] GET tras el cambio                                                     2513     0(0.00%) |     11       2     202      5 |   13.97        0.00
+PATCH    [A04/15] PATCH /api/alertas/{id}/estado                                         2513     0(0.00%) |     15       2     204      9 |   13.97        0.00
+GET      [A07/15] GET /api/alertas/umbrales                                              4875     0(0.00%) |     42      24     250     37 |   27.10        0.00
+POST     [A08/15] POST /api/alertas/umbrales                                             2535     0(0.00%) |     14       1     180      8 |   14.09        0.00
+GET      [A09/10/15] GET /analitica/rotacion                                             4906     0(0.00%) |     20       7     233     14 |   27.27        0.00
+GET      [A14/15] GET /sugerencias-reabastecimiento                                      4818     0(0.00%) |     13       2     215      6 |   26.78        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     29691     0(0.00%) |     19       1     250     12 |  165.04        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A01/02/15] GET /api/alertas/                                                           7     11     17     21     32     42     56     70    180    200    200   7531
+GET      [A04/15] GET tras el cambio                                                             5      8     12     15     29     41     50     61    180    200    200   2513
+PATCH    [A04/15] PATCH /api/alertas/{id}/estado                                                 9     13     19     23     35     45     59     71    200    200    200   2513
+GET      [A07/15] GET /api/alertas/umbrales                                                     37     42     46     50     63     74     90    100    230    250    250   4875
+POST     [A08/15] POST /api/alertas/umbrales                                                     8     12     17     21     32     43     56     68    150    180    180   2535
+GET      [A09/10/15] GET /analitica/rotacion                                                    14     19     24     28     39     49     67     80    180    230    230   4906
+GET      [A14/15] GET /sugerencias-reabastecimiento                                              6     10     16     21     33     43     59     71    180    220    220   4818
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             12     21     30     34     42     54     69     85    190    240    250  29691
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

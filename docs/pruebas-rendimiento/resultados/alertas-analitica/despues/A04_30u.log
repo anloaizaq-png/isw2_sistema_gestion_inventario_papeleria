@@ -1,0 +1,23 @@
+[2026-12-10 23:51:24,848] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:51:24,849] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-10 23:51:24,937] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 30 users at a rate of 5.00 per second
+[2026-12-10 23:51:29,940] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 30} (30 total users)
+[2026-12-10 23:52:24,736] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 23:52:24,795] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A04/15] GET tras el cambio                                                     5515     0(0.00%) |      4       2      18      4 |   92.06        0.00
+PATCH    [A04/15] PATCH /api/alertas/{id}/estado                                         5517     0(0.00%) |      6       2      21      6 |   92.09        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                     11032     0(0.00%) |      5       2      21      5 |  184.15        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A04/15] GET tras el cambio                                                             4      4      5      5      6      6      7      8     11     19     19   5515
+PATCH    [A04/15] PATCH /api/alertas/{id}/estado                                                 6      7      7      8      9     10     11     12     15     22     22   5517
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                              5      6      6      7      8      9     10     11     15     20     22  11032
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

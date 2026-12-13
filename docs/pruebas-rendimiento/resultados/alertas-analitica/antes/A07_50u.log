@@ -1,0 +1,21 @@
+[2026-12-10 23:18:52,587] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:18:52,587] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-10 23:18:52,677] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 50 users at a rate of 5.00 per second
+[2026-12-10 23:19:01,683] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 50} (50 total users)
+[2026-12-10 23:19:52,476] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 23:19:52,533] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A07/15] GET /api/alertas/umbrales                                              9065     0(0.00%) |      4       2      25      5 |  151.39        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      9065     0(0.00%) |      4       2      25      5 |  151.39        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A07/15] GET /api/alertas/umbrales                                                      5      5      5      6      6      7      8      9     12     25     25   9065
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                              5      5      5      6      6      7      8      9     12     25     25   9065
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1

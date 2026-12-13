@@ -1,0 +1,569 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo e Inventario — Cotton Cloud Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'blush-canvas': '#FDF2F6',
+        'surface-card': '#FFFFFF',
+        'rose-border': '#F3D1DE',
+        'rose-primary': '#E05284',
+        'rose-action': '#C93B6E',
+        'rose-primary-hover': '#AD295D',
+        'cotton-pink': '#FCE7F0',
+        'cotton-pink-soft': '#FFECF2',
+        'plum-ink': '#2D1B24',
+        'mauve-muted': '#6E5260',
+        'primary-deep': '#AD295D',
+        'rose-coral': '#D9436B',
+        'rose-coral-bg': '#FFECEF',
+        'success': '#006E21',
+        'success-bg': '#E6F6EA',
+        'warning': '#9A5B00',
+        'warning-bg': '#FFF4E0',
+        'error': '#BA1A1A',
+        'error-bg': '#FFEDEA',
+        'light-primary': '#AD295D',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#6E5260',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#FDF2F6',
+        'light-on-surface': '#2D1B24',
+        'light-surface-variant': '#FCE7F0',
+        'light-on-surface-variant': '#6E5260',
+        'light-outline': '#F3D1DE',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'control': '8px',
+        'card': '14px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-blush-canvas text-plum-ink font-body antialiased">
+  <div class="min-h-[1024px] w-full flex bg-blush-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (Shell Parity) -->
+    <aside class="w-72 shrink-0 min-h-[1024px] bg-surface-card border-r border-rose-border flex flex-col justify-between p-5" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-10 h-10 rounded-card bg-cotton-pink border border-rose-border flex items-center justify-center text-rose-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">cloud</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-plum-ink leading-tight">Cotton Cloud Paper</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-mauve-muted">Gestión de Papelería</span>
+          </div>
+        </div>
+
+        <!-- Navigation Modules (6) -->
+        <nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+          <a href="#inicio" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inicio / Analítica</span>
+          </a>
+
+          <a href="#productos" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control bg-rose-action text-light-on-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Productos</span>
+          </a>
+
+          <a href="#inventario" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventario</span>
+          </a>
+
+          <a href="#ventas" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ventas y Pedidos</span>
+          </a>
+
+          <a href="#proveedores" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Proveedores y Compras</span>
+          </a>
+
+          <a href="#usuarios" class="flex items-center gap-3 px-3.5 py-2.5 rounded-control text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-mauve-muted shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usuarios y Roles</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-4 border-t border-rose-border flex items-center gap-2.5 px-2">
+        <span class="material-symbols-outlined text-[18px] text-rose-primary" aria-hidden="true">folder_open</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Campaña Escolar 2026</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar (Shell Parity) -->
+      <header class="sticky top-0 z-20 bg-surface-card border-b border-rose-border px-gutter-lg py-3.5 flex items-center justify-between gap-4">
+        <div class="flex-1 max-w-xl">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+            <input type="search" placeholder="Buscar producto, código, orden o proveedor..." class="w-full rounded-control border border-rose-border bg-blush-canvas pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:bg-surface-card focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <!-- Notification Bell -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ver 4 alertas de stock bajo" class="relative inline-flex items-center justify-center w-10 h-10 rounded-control bg-surface-card border border-rose-border hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-action text-light-on-primary tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+            </span>
+          </button>
+
+          <!-- User Profile Pill + Logout -->
+          <div class="flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full bg-blush-canvas border border-rose-border">
+            <div class="w-8 h-8 rounded-full bg-cotton-pink text-primary-deep flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md">CM</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-plum-ink">Camila Mendoza</span>
+              <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-action text-light-on-primary">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Administrador</span>
+              </span>
+            </div>
+            <button type="button" aria-label="Cerrar sesión" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-mauve-muted hover:text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-plum-ink">
+              Catálogo e Inventario
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">
+              Productos y existencias disponibles por bodega
+            </p>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-control bg-rose-action hover:bg-rose-primary-hover text-light-on-primary transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-deep focus-visible:ring-offset-2">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">+ Nuevo producto</span>
+          </button>
+        </div>
+
+        <!-- Filter Bar Card -->
+        <section aria-label="Filtros de catálogo" class="bg-surface-card border border-rose-border rounded-card p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-5">
+            <label class="relative flex items-center w-full">
+              <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Buscar por código, código de barras o nombre</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-mauve-muted absolute left-3.5 pointer-events-none">search</span>
+              <input id="catalog-search" type="search" placeholder="Buscar por código, barras o nombre..." class="w-full rounded-control border border-rose-border bg-surface-card pl-10 pr-3.5 py-2 text-body-md text-plum-ink placeholder:text-mauve-muted focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+            </label>
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="sr-only" for="filter-category">Categoría</label>
+            <select id="filter-category" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+              <option value>Categoría: Todas</option>
+              <option value="Cuadernos">Cuadernos</option>
+              <option value="Escritura">Escritura</option>
+              <option value="Papelería">Papelería</option>
+              <option value="Archivo">Archivo</option>
+              <option value="Arte y Diseño">Arte y Diseño</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="sr-only" for="filter-warehouse">Bodega</label>
+            <select id="filter-warehouse" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+              <option value>Bodega: Todas</option>
+              <option value="Bodega Central">Bodega Central</option>
+              <option value="Bodega Norte">Bodega Norte</option>
+              <option value="Tienda Principal">Tienda Principal</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="sr-only" for="filter-status">Estado</label>
+            <select id="filter-status" class="w-full rounded-control border border-rose-border bg-surface-card px-3 py-2 text-body-md text-plum-ink focus:border-rose-primary focus:ring-2 focus:ring-cotton-pink focus:outline-none transition-colors duration-state-change">
+              <option value>Estado: Activo</option>
+              <option value="Activo">Activo</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Inventory Data Table -->
+        <section data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="bg-surface-card border border-rose-border rounded-card overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-cotton-pink-soft border-b border-rose-border">
+                <tr>
+                  <th scope="col" class="px-5 py-3.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Código</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Producto</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Categoría</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5 text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Precio de venta</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Stock disponible</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Bodega</span>
+                  </th>
+                  <th scope="col" class="px-5 py-3.5 text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-mauve-muted">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-rose-border">
+                <!-- Row 1: Low Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">PAP-CUA-001</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Cuaderno Argollado A4</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">100 hojas · Pasta pastel</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Cuadernos</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$14.50</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-low" data-component-type="badge" data-component-variant="error" class="inline-flex items-center px-3 py-1 rounded-full bg-rose-coral-bg text-primary-deep border border-rose-border tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">14 uds. · Bajo</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Bodega Central</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Normal Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">ESC-BOL-014</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Bolígrafo Gel Pastel 0.5mm</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Set x6 tonos suaves</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Escritura</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$8.90</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-normal" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-3 py-1 rounded-full bg-cotton-pink text-plum-ink tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">185 uds.</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Tienda Principal</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3: Low Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">PAP-RES-008</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Resma Papel Bond 75g Carta</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">500 hojas · Blanco extra</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Papelería</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$6.25</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-low" data-component-type="badge" data-component-variant="error" class="inline-flex items-center px-3 py-1 rounded-full bg-rose-coral-bg text-primary-deep border border-rose-border tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">9 uds. · Bajo</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Bodega Central</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4: Normal Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">ARC-CAR-023</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Carpeta Acordeón 12 Divisiones</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Tamaño oficio · Rosa nube</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Archivo</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$11.40</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-normal" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-3 py-1 rounded-full bg-cotton-pink text-plum-ink tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">96 uds.</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Bodega Norte</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 5: Low Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">ART-MAR-039</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Marcadores Punta Pincel x12</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Tinta base agua lavable</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Arte y Diseño</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$19.80</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-low" data-component-type="badge" data-component-variant="error" class="inline-flex items-center px-3 py-1 rounded-full bg-rose-coral-bg text-primary-deep border border-rose-border tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">11 uds. · Bajo</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Tienda Principal</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 6: Normal Stock -->
+                <tr class="hover:bg-cotton-pink-soft transition-colors duration-state-change">
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-mauve-muted">PAP-NOT-052</span>
+                  </td>
+                  <td class="px-3.5 py-4">
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-md" class="font-body text-title-md text-plum-ink">Notas Adhesivas Nube 76x76mm</span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted">Pack x400 hojas</span>
+                    </div>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink">Papelería</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-plum-ink tabular-nums">$4.50</span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-component-id="badge-status-normal" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-3 py-1 rounded-full bg-cotton-pink text-plum-ink tabular-nums">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">312 uds.</span>
+                    </span>
+                  </td>
+                  <td class="px-3.5 py-4 whitespace-nowrap">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-mauve-muted">Bodega Norte</span>
+                  </td>
+                  <td class="px-3.5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Editar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control bg-cotton-pink hover:bg-rose-border text-primary-deep transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trasladar</span>
+                      </button>
+                      <button type="button" class="px-2.5 py-1 rounded-control border border-rose-border bg-surface-card hover:bg-cotton-pink text-mauve-muted hover:text-plum-ink transition-colors duration-state-change">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajuste</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table Footer -->
+          <footer class="px-5 py-3.5 bg-cotton-pink-soft border-t border-rose-border flex flex-wrap items-center justify-between gap-3">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-mauve-muted tabular-nums">
+              Mostrando 6 de 1,248 productos activos
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="px-3 py-1.5 rounded-control border border-rose-border bg-surface-card text-mauve-muted hover:bg-cotton-pink hover:text-plum-ink transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Anterior</span>
+              </button>
+              <button type="button" class="px-3 py-1.5 rounded-control bg-rose-action text-light-on-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">1</span>
+              </button>
+              <button type="button" class="px-3 py-1.5 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">2</span>
+              </button>
+              <button type="button" class="px-3 py-1.5 rounded-control border border-rose-border bg-surface-card text-plum-ink hover:bg-cotton-pink transition-colors duration-state-change">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Siguiente</span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

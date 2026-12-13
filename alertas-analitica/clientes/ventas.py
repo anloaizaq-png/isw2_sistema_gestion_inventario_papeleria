@@ -8,17 +8,16 @@ GET /api/ventas?estado=confirmada&fecha_inicio=...&fecha_fin=...
                        "detalles": [{"producto_id", "cantidad", "precio_unitario", "subtotal"}]}]
 
 Solo se usan ventas confirmadas. Las fechas se manejan en UTC.
+Las llamadas usan el corte rápido de clientes/circuito.py.
 """
 
 from datetime import datetime, time
 from decimal import Decimal, InvalidOperation
 
-import requests
 from flask import abort
 
+from clientes.circuito import consultar_servicio
 from config import Config
-
-TIMEOUT = 5  # segundos
 
 
 def obtener_ventas_confirmadas(desde=None, hasta=None):
@@ -34,14 +33,7 @@ def obtener_ventas_confirmadas(desde=None, hasta=None):
     if hasta is not None:
         parametros["fecha_fin"] = datetime.combine(hasta, time.max).isoformat()
 
-    try:
-        respuesta = requests.get(
-            f"{Config.VENTAS_URL}/api/ventas",
-            params=parametros,
-            timeout=TIMEOUT,
-        )
-    except requests.RequestException:
-        abort(503, "Ventas no disponible")
+    respuesta = consultar_servicio("Ventas", f"{Config.VENTAS_URL}/api/ventas", parametros)
 
     if respuesta.status_code != 200:
         abort(502, "Respuesta inesperada del servicio de Ventas")

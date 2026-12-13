@@ -7,8 +7,12 @@ const {
   generateAccessToken,
   verifyAccessToken,
   generateRefreshToken,
-  generateResetToken
+  generateResetToken,
+  durationToMs,
+  validatePasswordPolicy
 } = require('../src/utils/security');
+const jwt = require('jsonwebtoken');
+const config = require('../src/config');
 const { hashToken } = require('../src/utils/http');
 const { RateLimiter } = require('../src/utils/rateLimiter');
 
@@ -83,6 +87,43 @@ async function runAuthTests() {
   limiter.reset(testEmail);
   assert.strictEqual(limiter.check(testEmail).blocked, false, 'El reset debe limpiar el bloqueo');
   console.log('✔ Rate Limiter en memoria y aislamiento por cuenta (PR14) aprobados.');
+
+  // 5. Vigencias configurables: access 15 min y refresh 7 días por defecto
+  assert.strictEqual(durationToMs('15m'), 15 * 60 * 1000);
+  assert.strictEqual(durationToMs('7d'), 7 * 24 * 60 * 60 * 1000);
+  assert.strictEqual(durationToMs('900'), 900 * 1000);
+  assert.throws(() => durationToMs('quince'), /Duración inválida/);
+  assert.strictEqual(durationToMs(config.jwt.accessTtl), 15 * 60 * 1000, 'Access token debe durar 15 minutos');
+  assert.strictEqual(durationToMs(config.jwt.refreshTtl), 7 * 24 * 60 * 60 * 1000, 'Refresh token debe durar 7 días');
+  const exp = verifyAccessToken(token);
+  assert.strictEqual(exp.exp - exp.iat, 15 * 60, 'El claim exp debe quedar 15 minutos después de iat');
+  console.log('✔ Vigencias de tokens (15 min / 7 días) aprobadas.');
+
+  // 6. Política de contraseñas
+  assert.strictEqual(validatePasswordPolicy('Password123*'), null);
+  assert.strictEqual(validatePasswordPolicy('Admin1234*'), null);
+  assert.ok(validatePasswordPolicy('Ab1'), 'Debe rechazar contraseñas cortas');
+  assert.ok(validatePasswordPolicy('soloLetrasSinNumero'), 'Debe exigir al menos un número');
+  assert.ok(validatePasswordPolicy('12345678'), 'Debe exigir al menos una letra');
+  assert.ok(validatePasswordPolicy('a1'.repeat(40)), 'Debe rechazar más de 72 bytes (límite de bcrypt)');
+  assert.ok(validatePasswordPolicy(12345678), 'Debe rechazar tipos no texto');
+  console.log('✔ Política de contraseñas aprobada.');
+
+  // 7. Rechazo de tokens con emisor, audiencia o algoritmo incorrectos
+  const claims = { sub: '42', sid: mockSessionId };
+  const wrongIss = jwt.sign(claims, config.jwt.secret, { issuer: 'otro-emisor', audience: config.jwt.audience, expiresIn: '5m' });
+  const wrongAud = jwt.sign(claims, config.jwt.secret, { issuer: config.jwt.issuer, audience: 'otra-audiencia', expiresIn: '5m' });
+  const wrongKey = jwt.sign(claims, 'otra-clave', { issuer: config.jwt.issuer, audience: config.jwt.audience, expiresIn: '5m' });
+  const expired = jwt.sign({ ...claims, exp: Math.floor(Date.now() / 1000) - 10 }, config.jwt.secret, { issuer: config.jwt.issuer, audience: config.jwt.audience });
+  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ ...claims, iss: config.jwt.issuer, aud: config.jwt.audience })).toString('base64url');
+  const algNone = `${header}.${body}.`;
+  assert.throws(() => verifyAccessToken(wrongIss), /issuer/);
+  assert.throws(() => verifyAccessToken(wrongAud), /audience/);
+  assert.throws(() => verifyAccessToken(wrongKey), /signature/);
+  assert.throws(() => verifyAccessToken(expired), err => err.name === 'TokenExpiredError');
+  assert.throws(() => verifyAccessToken(algNone));
+  console.log('✔ Rechazo de JWT con iss/aud/firma/algoritmo inválidos o expirados aprobado.');
 }
 
 module.exports = {

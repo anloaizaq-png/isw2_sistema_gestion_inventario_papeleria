@@ -1,0 +1,28 @@
+[2026-12-10 23:25:54,070] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Starting Locust 2.47.0
+[2026-12-10 23:25:54,071] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Run time limit set to 60 seconds
+[2026-12-10 23:25:54,190] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: Ramping to 30 users at a rate of 5.00 per second
+[2026-12-10 23:25:59,193] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.runners: All users spawned: {"AlertasUser": 30} (30 total users)
+[2026-12-10 23:26:53,941] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 23:26:53,995] salome-IdeaPad-Slim-3-15AHP10/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      [A11] GET /analitica/clasificacion-abc                                          5431     1(0.02%) |     16       9      45     15 |   90.72        0.02
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      5431     1(0.02%) |     16       9      45     15 |   90.72        0.02
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      [A11] GET /analitica/clasificacion-abc                                                 15     16     17     18     21     25     29     32     40     45     45   5431
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                             15     16     17     18     21     25     29     32     40     45     45   5431
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  GET [A11] GET /analitica/clasificacion-abc: HTTP 503: {"codigo":503,"mensaje":"Base de datos no disponible"}
+
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+[token] Sesión iniciada en el Gateway como admin@cottoncloud.com
+[datos de prueba] alertas=2 temporada=1
