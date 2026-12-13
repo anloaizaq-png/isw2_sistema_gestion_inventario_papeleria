@@ -144,6 +144,7 @@ def confirmar_venta(
     id: int,
     payload: schemas.ConfirmacionRequest,
     db: Session = Depends(get_db),
+    x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
 ):
     """
     Confirma una venta en estado 'pendiente' validando stock y descontando en Inventario.
@@ -208,6 +209,7 @@ def confirmar_venta(
                 producto_id=detalle.producto_id,
                 bodega_id=venta.bodega_id,
                 cantidad=detalle.cantidad,
+                usuario_id=x_user_id,
             )
             descuentos_completados.append((detalle, op_item))
     except Exception as exc:
@@ -222,6 +224,7 @@ def confirmar_venta(
                     bodega_id=venta.bodega_id,
                     cantidad=det_prev.cantidad,
                     motivo="Compensación automática por fallo durante confirmación de venta",
+                    usuario_id=x_user_id,
                 )
             except Exception:
                 pass
@@ -290,6 +293,7 @@ def registrar_devolucion(
     id: int,
     payload: schemas.DevolucionCreate,
     db: Session = Depends(get_db),
+    x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
 ):
     """
     Registra devolución sobre venta confirmada.
@@ -374,6 +378,7 @@ def registrar_devolucion(
                 bodega_id=venta.bodega_id,
                 cantidad=item.cantidad,
                 motivo=payload.motivo or "Devolución de venta",
+                usuario_id=x_user_id,
             )
 
         db.commit()

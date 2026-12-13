@@ -1,3 +1,5 @@
+from typing import Optional
+
 import httpx
 from fastapi import HTTPException, status
 from app.config import settings
@@ -7,6 +9,11 @@ from app.config import settings
 # Es síncrono porque los endpoints que lo usan son síncronos (FastAPI los ejecuta en un hilo
 # del threadpool): así una espera de bloqueo en MySQL no detiene el bucle de eventos.
 _cliente = httpx.Client(timeout=5.0, limits=httpx.Limits(max_connections=50, max_keepalive_connections=20))
+
+
+def _cabeceras_usuario(usuario_id: Optional[int]) -> dict:
+    """Propaga X-User-Id para que Inventario registre quién hizo el movimiento."""
+    return {"X-User-Id": str(usuario_id)} if usuario_id is not None else {}
 
 
 def verificar_disponibilidad_stock(producto_id: int, bodega_id: int, cantidad: int) -> bool:
@@ -44,6 +51,7 @@ def descontar_stock_inventario(
     producto_id: int,
     bodega_id: int,
     cantidad: int,
+    usuario_id: Optional[int] = None,
 ) -> dict:
     """
     Llama a POST {INVENTARIO_URL}/api/inventario/descuentos
@@ -58,7 +66,7 @@ def descontar_stock_inventario(
         "cantidad": cantidad,
     }
     try:
-        response = _cliente.post(url, json=payload)
+        response = _cliente.post(url, json=payload, headers=_cabeceras_usuario(usuario_id))
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -87,6 +95,7 @@ def reintegrar_stock_inventario(
     bodega_id: int,
     cantidad: int,
     motivo: str,
+    usuario_id: Optional[int] = None,
 ) -> dict:
     """
     Llama a POST {INVENTARIO_URL}/api/inventario/devoluciones
@@ -102,7 +111,7 @@ def reintegrar_stock_inventario(
         "motivo": motivo,
     }
     try:
-        response = _cliente.post(url, json=payload)
+        response = _cliente.post(url, json=payload, headers=_cabeceras_usuario(usuario_id))
     except (httpx.RequestError, httpx.TimeoutException) as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
